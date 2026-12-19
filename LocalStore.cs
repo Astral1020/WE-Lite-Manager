@@ -30,7 +30,7 @@ public class LocalEntry
     {
         get
         {
-            return Trash ? "回收站 · " + Source : Source;
+            return Trash ? Strings.T("回收站 · ") + Strings.T(Source) : Strings.T(Source);
         }
     }
 }
@@ -67,7 +67,7 @@ public static class LocalStore
     static void Plain(FileSystemInfo x)
     {
         if ((x.Attributes & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("已跳过链接目录或文件。");
+            throw new IOException(Strings.T("已跳过链接目录或文件。"));
     }
 
     static long Size(DirectoryInfo dir)
@@ -101,16 +101,16 @@ public static class LocalStore
     {
         LocalEntry entry = item.Local;
         if (entry == null || !entry.Managed || !Workshop.Valid(item.Id))
-            throw new IOException("仅支持管理数字 ID 的导入壁纸和下载缓存。");
+            throw new IOException(Strings.T("仅支持管理数字 ID 的导入壁纸和下载缓存。"));
         var path = Path.Combine(Folder(entry.IsCache, entry.Trash), item.Id);
         if (!Same(path, entry.Dir) || !Same(item.Project, Path.Combine(path, "project.json")))
-            throw new IOException("目录不匹配，请刷新。");
+            throw new IOException(Strings.T("目录不匹配，请刷新。"));
         CheckPath(path);
         if (!File.Exists(item.Project))
-            throw new IOException("项目文件已变化，请刷新。");
+            throw new IOException(Strings.T("项目文件已变化，请刷新。"));
         var info = new DirectoryInfo(path);
         if (Size(info) != item.Bytes || File.GetLastWriteTimeUtc(item.Project) != entry.Date)
-            throw new IOException("文件已变化，请刷新后重试。");
+            throw new IOException(Strings.T("文件已变化，请刷新后重试。"));
         return path;
     }
 
@@ -123,14 +123,14 @@ public static class LocalStore
         Directory.CreateDirectory(parent);
         var to = Path.Combine(parent, item.Id);
         if (Directory.Exists(to) || File.Exists(to))
-            throw new IOException("目标中已有相同 ID，未覆盖。请先处理已有副本。");
+            throw new IOException(Strings.T("目标中已有相同 ID，未覆盖。请先处理已有副本。"));
         Directory.Move(from, to);
     }
 
     public static void Purge(Wall item)
     {
         if (item.Local == null || !item.Local.Trash)
-            throw new IOException("只能彻底删除回收站中的项目。");
+            throw new IOException(Strings.T("只能彻底删除回收站中的项目。"));
         string path = Validate(item);
         Directory.Delete(path, true);
     }
@@ -138,7 +138,7 @@ public static class LocalStore
     public static string RecoverCache(Wall item)
     {
         if (item.Local == null || !item.Local.IsCache || item.Local.Trash)
-            throw new IOException("请选择下载缓存。");
+            throw new IOException(Strings.T("请选择下载缓存。"));
         Validate(item);
         return ImportDownload(item.Id);
     }
@@ -147,20 +147,20 @@ public static class LocalStore
     public static string ImportDownload(string id)
     {
         if (!Workshop.Valid(id))
-            throw new IOException("作品 ID 无效。");
+            throw new IOException(Strings.T("作品 ID 无效。"));
         var source = Path.Combine(Cache, id);
         var dest = Path.Combine(Workshop.Backup, id);
         CheckPath(source);
         CheckPath(Workshop.Backup);
         if (!Directory.Exists(Workshop.Backup) || !Directory.Exists(source))
-            throw new IOException("未找到壁纸库或下载目录。");
+            throw new IOException(Strings.T("未找到壁纸库或下载目录。"));
         if (Directory.Exists(dest) || File.Exists(dest))
-            throw new IOException("本机已有该作品，未覆盖，缓存已保留。");
+            throw new IOException(Strings.T("本机已有该作品，未覆盖，缓存已保留。"));
         if (Same(Path.GetPathRoot(source), Path.GetPathRoot(dest)))
         {
             Workshop.ValidateTree(source);
             Directory.Move(source, dest);
-            return "已导入 " + id + "，缓存已移入壁纸库，只保留一份。";
+            return Strings.T("已导入 ") + id + Strings.T("，缓存已移入壁纸库，只保留一份。");
         }
 
         return CopyAndClean(id);
@@ -169,7 +169,7 @@ public static class LocalStore
     internal static string CopyAndClean(string id)
     {
         if (!Workshop.Valid(id))
-            throw new IOException("作品 ID 无效。");
+            throw new IOException(Strings.T("作品 ID 无效。"));
         var source = Path.Combine(Cache, id);
         CheckPath(source);
         CheckPath(Workshop.Backup);
@@ -177,11 +177,11 @@ public static class LocalStore
         try
         {
             CleanVerified(id);
-            return "已导入 " + id + "，已校验并清理下载缓存。";
+            return Strings.T("已导入 ") + id + Strings.T("，已校验并清理下载缓存。");
         }
         catch (Exception ex)
         {
-            return "已导入 " + id + "，缓存未完全清理：" + ex.Message;
+            return Strings.T("已导入 ") + id + Strings.T("，缓存未完全清理：") + ex.Message;
         }
     }
 
@@ -191,7 +191,7 @@ public static class LocalStore
         Plain(dest);
         var entries = source.GetFileSystemInfos();
         if (entries.Length != dest.GetFileSystemInfos().Length)
-            throw new IOException("目录内容不一致。");
+            throw new IOException(Strings.T("目录内容不一致。"));
         foreach (var entry in entries)
         {
             Plain(entry);
@@ -207,7 +207,7 @@ public static class LocalStore
                 using (var hash = System.Security.Cryptography.SHA256.Create())
                 {
                     if (a.Length != b.Length || !hash.ComputeHash(a).SequenceEqual(hash.ComputeHash(b)))
-                        throw new IOException("文件校验不一致。");
+                        throw new IOException(Strings.T("文件校验不一致。"));
                 }
 
                 verified.Add(entry);
@@ -220,13 +220,13 @@ public static class LocalStore
     static List<FileSystemInfo> VerifiedFiles(string id)
     {
         if (!Workshop.Valid(id))
-            throw new IOException("作品 ID 无效。");
+            throw new IOException(Strings.T("作品 ID 无效。"));
         var source = Path.Combine(Cache, id);
         var dest = Path.Combine(Workshop.Backup, id);
         CheckPath(source);
         CheckPath(dest);
         if (Same(source, dest))
-            throw new IOException("缓存与壁纸目录重合。");
+            throw new IOException(Strings.T("缓存与壁纸目录重合。"));
         Workshop.Local(dest);
         var verified = new List<FileSystemInfo>();
         CompareTree(new DirectoryInfo(source), new DirectoryInfo(dest), verified);
@@ -236,7 +236,7 @@ public static class LocalStore
     internal static void CheckDuplicate(Wall item)
     {
         if (!item.Local.IsCache || item.Local.Trash)
-            throw new IOException("不是下载缓存。");
+            throw new IOException(Strings.T("不是下载缓存。"));
         Validate(item);
         VerifiedFiles(item.Id);
     }
@@ -253,7 +253,7 @@ public static class LocalStore
                 var current = new FileInfo(file.FullName);
                 Plain(current);
                 if (current.Length != file.Length || current.LastWriteTimeUtc != file.LastWriteTimeUtc)
-                    throw new IOException("校验后缓存发生变化。");
+                    throw new IOException(Strings.T("校验后缓存发生变化。"));
             }
 
             entry.Delete();
@@ -296,7 +296,7 @@ public static class LocalStore
                         string dir = Path.GetDirectoryName(Path.GetFullPath((string)file));
                         if (String.IsNullOrEmpty(dir))
                             continue;
-                        var label = section == "wallpaperconfig" ? "桌面" : "屏保";
+                        var label = section == "wallpaperconfig" ? Strings.T("桌面") : Strings.T("屏保");
                         if (!result.ContainsKey(dir))
                             result[dir] = label;
                         else if (!result[dir].Contains(label))
@@ -362,7 +362,7 @@ public static class LocalStore
                     w.Bytes = bytes;
                     string label = w.Local.Label;
                     if (w.Local.IsCache && !w.Local.Trash)
-                        label = Workshop.Has(w.Id) ? "已有本机副本" : "仅有缓存";
+                        label = Workshop.Has(w.Id) ? Strings.T("已有本机副本") : Strings.T("仅有缓存");
                     w.Info = label + "  ·  " + Format(bytes) + (use == null ? "" : "  ·  " + use);
                     all.Add(w);
                 }

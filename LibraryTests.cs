@@ -75,7 +75,7 @@ public partial class App
                     throw new Exception("Selection leak");
                 Get<TextBox>("Query").Text = "10000000";
                 await Search();
-                if (pics.Count != 1 || selected.Local.Usage != "桌面")
+                if (pics.Count != 1 || selected.Local.Usage != Strings.T("桌面"))
                     throw new Exception("Active or search");
                 var first = selected;
                 foreach (var w in localRows.Where(x => !x.Local.Managed))
@@ -90,7 +90,7 @@ public partial class App
                     LocalStore.Transfer(w);
                 await Load(1);
                 Get<ComboBox>("LocalSource").SelectedIndex = 5;
-                if (pics.Count != 2 || !B("Action").IsEnabled || B("Action").Content.ToString() != "还原到原目录")
+                if (pics.Count != 2 || !B("Action").IsEnabled || B("Action").Content.ToString() != Strings.T("还原到原目录"))
                     throw new Exception("Trash");
                 var restore = candidates.First();
                 string collision = Path.Combine(Workshop.Backup, restore.Id);
@@ -192,7 +192,7 @@ public partial class App
         {
             StackPanel body;
             TextBlock foot;
-            var window = ToolWindow(cache ? "缓存管理" : "Wallpaper Engine 设置", out body, out foot);
+            var window = ToolWindow(Strings.T(cache ? "缓存管理" : "Wallpaper Engine 设置"), out body, out foot);
             if (cache)
                 await CacheView(window, body, foot, index =>
                 {

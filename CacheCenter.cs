@@ -52,7 +52,7 @@ public partial class App
             if (!File.Exists(file))
                 return;
             if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("浏览缓存为链接，未清理。");
+                throw new IOException(Strings.T("浏览缓存为链接，未清理。"));
             File.Delete(file);
         }
     }
@@ -77,7 +77,7 @@ public partial class App
             }
         }
 
-        return "已清理 " + removed + " 项（" + LocalStore.Format(bytes) + "），未完成 " + (rows.Count - removed) + " 项。";
+        return Strings.T("已清理 ") + removed + Strings.T(" 项（") + LocalStore.Format(bytes) + Strings.T("），未完成 ") + (rows.Count - removed) + Strings.T(" 项。");
     }
 
     async Task CacheView(Window dialog, StackPanel body, TextBlock foot, Action<int> browse, Func<string> operation = null)
@@ -90,53 +90,53 @@ public partial class App
         };
         dialog.Closing += guard;
         body.IsEnabled = false;
-        foot.Text = operation == null ? "正在读取目录并校验重复文件…" : "正在处理，请稍候…";
+        foot.Text = operation == null ? Strings.T("正在读取目录并校验重复文件…") : Strings.T("正在处理，请稍候…");
         try
         {
             string status = operation == null ? null : await Task.Run(operation);
             var report = await Task.Run(() => Inventory.Scan());
             body.Children.Clear();
-            var down = Section(body, "SteamCMD 下载缓存    " + Summary(report.Downloads));
-            down.Children.Add(Note("仅有缓存    " + Summary(report.Only) + "    ·    未通过比对 " + report.Unverified + " 项"));
-            down.Children.Add(Note("可以单独查看、导入或移至回收站。这里不包含 SteamCMD 程序、登录信息或历史 previous- 目录。"));
+            var down = Section(body, Strings.T("SteamCMD 下载缓存    ") + Summary(report.Downloads));
+            down.Children.Add(Note(Strings.T("仅有缓存    ") + Summary(report.Only) + Strings.T("    ·    未通过比对 ") + report.Unverified + Strings.T(" 项")));
+            down.Children.Add(Note(Strings.T("可以单独查看、导入或移至回收站。这里不包含 SteamCMD 程序、登录信息或历史 previous- 目录。")));
             var links = Buttons(down);
-            ToolButton(links, "管理下载缓存", () => browse(4));
-            ToolButton(links, "仅有缓存", () => browse(6), report.Only.Count > 0);
-            ToolButton(links, "打开文件夹", () => OpenDir(LocalStore.Cache), Directory.Exists(LocalStore.Cache));
-            var dup = Section(body, "已核验的重复副本    " + Summary(report.Duplicates));
-            dup.Children.Add(Note("已对比壁纸库和缓存的目录结构及每个文件的 SHA-256。清理时只删除内容完全一致的缓存，保留已导入壁纸。"));
+            ToolButton(links, Strings.T("管理下载缓存"), () => browse(4));
+            ToolButton(links, Strings.T("仅有缓存"), () => browse(6), report.Only.Count > 0);
+            ToolButton(links, Strings.T("打开文件夹"), () => OpenDir(LocalStore.Cache), Directory.Exists(LocalStore.Cache));
+            var dup = Section(body, Strings.T("已核验的重复副本    ") + Summary(report.Duplicates));
+            dup.Children.Add(Note(Strings.T("已对比壁纸库和缓存的目录结构及每个文件的 SHA-256。清理时只删除内容完全一致的缓存，保留已导入壁纸。")));
             var actions = Buttons(dup);
-            ToolButton(actions, "查看同 ID 副本", () => browse(7), report.Duplicates.Count + report.Unverified > 0);
-            var remove = ToolButton(actions, "清理已核验副本", async () =>
+            ToolButton(actions, Strings.T("查看同 ID 副本"), () => browse(7), report.Duplicates.Count + report.Unverified > 0);
+            var remove = ToolButton(actions, Strings.T("清理已核验副本"), async () =>
             {
-                if (!Confirm(dialog, "永久清理 " + Summary(report.Duplicates) + " 的重复缓存？\n将再次核验内容。此操作不经过回收站，不会删除壁纸库中的文件。"))
+                if (!Confirm(dialog, Strings.T("永久清理 ") + Summary(report.Duplicates) + Strings.T(" 的重复缓存？\n将再次核验内容。此操作不经过回收站，不会删除壁纸库中的文件。")))
                     return;
                 await CacheView(dialog, body, foot, browse, () => RemoveDuplicates(report.Duplicates));
             }, report.Duplicates.Count > 0);
             remove.Foreground = ColorOf("#FFBCB5");
             remove.Background = ColorOf("#412A34");
-            var history = Section(body, "工坊浏览缓存    " + LocalStore.Format(report.BrowseBytes));
-            history.Children.Add(Note("包含离线搜索的作品信息。清除后需重新联网浏览。当前页仍可查看，收藏、登录名和壁纸不变。"));
+            var history = Section(body, Strings.T("工坊浏览缓存    ") + LocalStore.Format(report.BrowseBytes));
+            history.Children.Add(Note(Strings.T("包含离线搜索的作品信息。清除后需重新联网浏览。当前页仍可查看，收藏、登录名和壁纸不变。")));
             var hr = Buttons(history);
-            ToolButton(hr, "清除浏览缓存", async () =>
+            ToolButton(hr, Strings.T("清除浏览缓存"), async () =>
             {
-                if (Confirm(dialog, "确认清除本机的工坊浏览缓存？"))
+                if (Confirm(dialog, Strings.T("确认清除本机的工坊浏览缓存？")))
                     await CacheView(dialog, body, foot, browse, () =>
                     {
                         ClearBrowse();
-                        return "浏览缓存已清除。";
+                        return Strings.T("浏览缓存已清除。");
                     });
             }, report.BrowseBytes > 0 && scanning == null);
-            var trash = Section(body, "管理器回收站    " + Summary(report.Trash));
-            trash.Children.Add(Note("回收站中的壁纸和缓存仍占用磁盘空间，可在本机管理中还原或彻底删除。"));
+            var trash = Section(body, Strings.T("管理器回收站    ") + Summary(report.Trash));
+            trash.Children.Add(Note(Strings.T("回收站中的壁纸和缓存仍占用磁盘空间，可在本机管理中还原或彻底删除。")));
             var tr = Buttons(trash);
-            ToolButton(tr, "管理回收站", () => browse(5));
-            ToolButton(tr, "重新扫描", async () => await CacheView(dialog, body, foot, browse));
-            foot.Text = status ?? (report.Skipped == 0 ? "仅统计可识别的作品目录，大小按文件内容计算。" : "已跳过 " + report.Skipped + " 个无法读取的项目。");
+            ToolButton(tr, Strings.T("管理回收站"), () => browse(5));
+            ToolButton(tr, Strings.T("重新扫描"), async () => await CacheView(dialog, body, foot, browse));
+            foot.Text = status ?? (report.Skipped == 0 ? Strings.T("仅统计可识别的作品目录，大小按文件内容计算。") : Strings.T("已跳过 ") + report.Skipped + Strings.T(" 个无法读取的项目。"));
         }
         catch (Exception ex)
         {
-            foot.Text = "操作未完成：" + ex.GetBaseException().Message;
+            foot.Text = Strings.T("操作未完成：") + ex.GetBaseException().Message;
         }
         finally
         {

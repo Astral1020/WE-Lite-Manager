@@ -120,7 +120,7 @@ internal sealed class EngineSetup
         e.Installed = e.Exe != null && File.Exists(Path.Combine(e.Root, "bin", "wallpaperui.exe")) && Directory.Exists(Path.Combine(e.Root, "projects"));
         e.BackupExists = Directory.Exists(Path.Combine(e.Root, "projects", "backup"));
         e.Manifest = Libraries().Select(p => Path.Combine(p, "appmanifest_431960.acf")).FirstOrDefault(File.Exists);
-        e.Version = "版本未知";
+        e.Version = Strings.T("版本未知");
         try
         {
             var m = Regex.Match(File.ReadAllText(Path.Combine(e.Root, "version.json")), "\"version\"\\s*:\\s*\"([0-9.]+)\"");
@@ -154,11 +154,11 @@ internal sealed class EngineSetup
                 )
                 {
                     if (Directory.Exists(file) || File.Exists(file) && (new FileInfo(file).Length != 0 || (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0))
-                        throw new IOException("发现非空文件、目录或链接，已保护原文件。");
+                        throw new IOException(Strings.T("发现非空文件、目录或链接，已保护原文件。"));
                 }
 
                 if (File.Exists(path) && File.Exists(path + ".we-lite-off"))
-                    throw new IOException("标记与停用备份同时存在，请检查目录。");
+                    throw new IOException(Strings.T("标记与停用备份同时存在，请检查目录。"));
             }
         }
         catch (Exception ex)
@@ -173,7 +173,7 @@ internal sealed class EngineSetup
     {
         var e = Inspect(path);
         if (!e.Installed)
-            throw new IOException("请选择同时包含 wallpaper64.exe 或 wallpaper32.exe、bin 和 projects 的 WE 根目录。");
+            throw new IOException(Strings.T("请选择同时包含 wallpaper64.exe 或 wallpaper32.exe、bin 和 projects 的 WE 根目录。"));
         Directory.CreateDirectory(Workshop.Data);
         File.WriteAllText(PathSetting, e.Root);
         Workshop.Root = e.Root;
@@ -183,7 +183,7 @@ internal sealed class EngineSetup
     {
         var e = Inspect(root);
         if (!e.Installed || e.Problem != null)
-            throw new IOException(e.Problem ?? "未检测到完整的 WE 程序目录。");
+            throw new IOException(e.Problem ?? Strings.T("未检测到完整的 WE 程序目录。"));
         var undo = new Stack<Action>();
         try
         {
@@ -218,7 +218,7 @@ internal sealed class EngineSetup
             }
 
             if (e.Markers.Any(p => File.Exists(p) != enable))
-                throw new IOException("标记状态未通过复查。");
+                throw new IOException(Strings.T("标记状态未通过复查。"));
         }
         catch
         {
@@ -232,7 +232,7 @@ internal sealed class EngineSetup
     {
         var e = Inspect(root);
         if (!e.Installed)
-            throw new IOException("请选择正确的 WE 根目录。");
+            throw new IOException(Strings.T("请选择正确的 WE 根目录。"));
         var backup = Path.Combine(e.Root, "projects", "backup");
         LocalStore.CheckPath(backup);
         Directory.CreateDirectory(backup);

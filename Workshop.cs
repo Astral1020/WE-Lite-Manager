@@ -28,7 +28,7 @@ public class Wall
     {
         get
         {
-            return Local != null ? Local.Label : Project != null ? "本机" : Workshop.Has(Id) ? "已导入" : "创意工坊";
+            return Local != null ? Local.Label : Project != null ? Strings.T("本机") : Workshop.Has(Id) ? Strings.T("已导入") : Strings.T("创意工坊");
         }
     }
 
@@ -64,7 +64,7 @@ public static class Workshop
         using (var sha = System.Security.Cryptography.SHA256.Create())
         {
             if (BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "") != "FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8")
-                throw new Exception("SteamCMD 安装文件版本不匹配，请核对 Valve 签名。");
+                throw new Exception(Strings.T("SteamCMD 安装文件版本不匹配，请核对 Valve 签名。"));
             input.Position = 0;
             using (var output = File.Open(Cmd, FileMode.CreateNew, FileAccess.Write))
                 input.CopyTo(output);
@@ -82,7 +82,7 @@ public static class Workshop
         {
             Uri endpoint;
             if (!Uri.TryCreate(proxy.Contains("://") ? proxy : "http://" + proxy, UriKind.Absolute, out endpoint) || endpoint.Scheme != "http" || endpoint.UserInfo != "" || endpoint.PathAndQuery != "/" || endpoint.Fragment != "" || endpoint.Port < 1)
-                throw new Exception("请填写 HTTP 代理地址和端口，或留空跟随系统。");
+                throw new Exception(Strings.T("请填写 HTTP 代理地址和端口，或留空跟随系统。"));
             handler.Proxy = new System.Net.WebProxy(endpoint);
         }
         else
@@ -113,7 +113,7 @@ public static class Workshop
                 using (var response = await client.GetAsync(url, token).ConfigureAwait(false))
                 {
                     if ((int)response.StatusCode == 429)
-                        throw new InvalidOperationException("Steam 限制了请求频率，请稍后继续");
+                        throw new InvalidOperationException(Strings.T("Steam 限制了请求频率，请稍后继续"));
                     response.EnsureSuccessStatusCode();
                     return Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false));
                 }
@@ -133,12 +133,12 @@ public static class Workshop
         for (Exception cause = e; cause != null; cause = cause.InnerException)
         {
             if (cause is TaskCanceledException)
-                return "Steam 社区连接超时";
+                return Strings.T("Steam 社区连接超时");
             if (cause is System.Security.Authentication.AuthenticationException || cause is IOException)
-                return "Steam 社区 HTTPS 连接中断，请检查社区加速后点重新连接";
+                return Strings.T("Steam 社区 HTTPS 连接中断，请检查社区加速后点重新连接");
             var web = cause as System.Net.WebException;
             if (web != null && web.Status == System.Net.WebExceptionStatus.TrustFailure)
-                return "Steam 社区证书验证失败";
+                return Strings.T("Steam 社区证书验证失败");
         }
 
         return e.GetBaseException().Message;
@@ -232,7 +232,7 @@ public static class Workshop
     {
         var match = Regex.Match(html, "id=\"valve-ssr-data\"[^>]*>(.*?)</script>", RegexOptions.Singleline);
         if (!match.Success)
-            throw new Exception("没有找到 Steam 公开数据，请检查网络或打开网页查看。");
+            throw new Exception(Strings.T("没有找到 Steam 公开数据，请检查网络或打开网页查看。"));
         Map context = (Map)Parse(match.Groups[1].Value)["renderContext"];
         foreach (Map q in Rows(Parse(S(context, "queryData")), "queries"))
         {
@@ -240,7 +240,7 @@ public static class Workshop
             if (data == null || !data.ContainsKey("total_count") || !data.ContainsKey("current_page"))
                 continue;
             if (expectedPage > 0 && Convert.ToInt32(data["current_page"]) != expectedPage && Convert.ToInt32(data["total_count"]) > 0)
-                throw new InvalidOperationException("Steam 返回的页码不符，已保留现有结果");
+                throw new InvalidOperationException(Strings.T("Steam 返回的页码不符，已保留现有结果"));
             pages = data.ContainsKey("total_pages") ? Math.Max(1, Convert.ToInt32(data["total_pages"])) : 1;
             var list = new List<Wall>();
             foreach (Map m in Rows(data, "results"))
@@ -260,12 +260,12 @@ public static class Workshop
             return list;
         }
 
-        throw new Exception("未识别到结果列表，请在网页核对筛选条件。");
+        throw new Exception(Strings.T("未识别到结果列表，请在网页核对筛选条件。"));
     }
 
     public static string Url(int page, string sort, string query, IEnumerable<string> tags)
     {
-        string url = "https://steamcommunity.com/workshop/browse/?appid=431960&l=schinese&p=" + page + "&browsesort=" + sort + "&actualsort=" + sort + "&searchtext=" + Uri.EscapeDataString(query);
+        string url = "https://steamcommunity.com/workshop/browse/?appid=431960&l=" + (Strings.English ? "english" : "schinese") + "&p=" + page + "&browsesort=" + sort + "&actualsort=" + sort + "&searchtext=" + Uri.EscapeDataString(query);
         int n = 0;
         foreach (string t in tags.Where(t => t != ""))
             url += "&requiredtags%5B" + (n++) + "%5D=" + Uri.EscapeDataString(t);
@@ -349,10 +349,10 @@ public static class Workshop
             "video",
             "web"
         }.Contains(type))
-            throw new Exception("仅支持场景、视频和网页壁纸。");
+            throw new Exception(Strings.T("仅支持场景、视频和网页壁纸。"));
         string file = Child(dir, S(m, "file"));
         if (file == null && !(type == "scene" && File.Exists(Path.Combine(dir, "scene.pkg"))))
-            throw new Exception("壁纸资源不完整。");
+            throw new Exception(Strings.T("壁纸资源不完整。"));
         string id = Path.GetFileName(dir);
         var tags = new List<string>
         {
@@ -374,7 +374,7 @@ public static class Workshop
             Info = type + "   ·   " + (size ?? id),
             Description = S(m, "description"),
             Tags = tags.ToArray(),
-            SizeSource = size == null ? null : "场景画布"
+            SizeSource = size == null ? null : Strings.T("场景画布")
         };
     }
 
@@ -422,13 +422,13 @@ public static class Workshop
     {
         var d = new DirectoryInfo(source);
         if ((d.Attributes & FileAttributes.ReparsePoint) != 0)
-            throw new Exception("不支持链接目录。");
+            throw new Exception(Strings.T("不支持链接目录。"));
         if (dest != null)
             Directory.CreateDirectory(dest);
         foreach (var f in d.GetFiles())
         {
             if ((f.Attributes & FileAttributes.ReparsePoint) != 0 || Regex.IsMatch(f.Extension, @"^\.(exe|scr|bat|cmd|ps1|lnk|msi|com|vbs|dll|hta)$", RegexOptions.IgnoreCase))
-                throw new Exception("发现可执行文件或链接，导入已停止。");
+                throw new Exception(Strings.T("发现可执行文件或链接，导入已停止。"));
             if (dest != null)
                 f.CopyTo(Path.Combine(dest, f.Name));
         }
@@ -446,10 +446,10 @@ public static class Workshop
     public static void Import(string source, string id)
     {
         if (!Valid(id) || !Directory.Exists(Backup))
-            throw new Exception("请检查作品 ID 和 WE 的 projects\\backup 目录。");
+            throw new Exception(Strings.T("请检查作品 ID 和 WE 的 projects\\backup 目录。"));
         var dest = Path.Combine(Backup, id);
         if (Directory.Exists(dest))
-            throw new IOException("本机已有同名目录，未覆盖。");
+            throw new IOException(Strings.T("本机已有同名目录，未覆盖。"));
         var stage = Path.Combine(Root, ".we-stage-" + Guid.NewGuid().ToString("N"));
         try
         {

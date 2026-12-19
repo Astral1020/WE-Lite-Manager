@@ -4,7 +4,7 @@
 
 Browse Wallpaper Engine's public Steam Workshop, find wallpapers that fit your monitor, and download individual items with SteamCMD. You can build a separate library on each PC without changing your Steam subscriptions.
 
-The app interface is in Simplified Chinese. The instructions below include the Chinese labels you'll see on screen.
+Choose **English** in the bottom-right language menu. The Chinese UI labels are included below for reference.
 
 > The app contacts the Workshop on startup. Review the [license and platform terms](#license-and-platform-terms) before running it.
 
@@ -13,6 +13,12 @@ The app interface is in Simplified Chinese. The instructions below include the C
 1. On [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest), open **Assets** and download the file ending in `-win-x64.zip`. Extract the whole archive to a short path on Windows x64 with .NET Framework 4.8.
 2. Run `bin\WE-Lite.exe`. You can browse immediately. To import and apply wallpapers, open **WE 设置** (WE settings) and check or select your existing Wallpaper Engine installation.
 3. For downloads, follow the SteamCMD instructions below. Neither SteamCMD nor Wallpaper Engine is bundled.
+
+## Language and theme
+
+Use the two menus at the bottom right to select **简体中文** or **English**, and **Dark**, **Light** or **System**. The first launch uses Simplified Chinese and Dark. System follows the Windows app color mode without changing Windows settings.
+
+Switching languages retains your search and filter choices and reloads the first page. Wallpaper titles, descriptions and external programs keep their original language. Preferences are saved in `%LOCALAPPDATA%\WE Lite Manager\appearance.txt`.
 
 ## Get SteamCMD from Valve
 
@@ -29,7 +35,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [Workshop.cs](Workshop.cs) for v0.1.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [Workshop.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.2.0/Workshop.cs) for v0.2.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

@@ -65,7 +65,7 @@ public partial class App
             data.Append(Enumerable.Range(start, data.Scanned == 3 ? 10 : 30).Select(wall).ToList(), 4);
         };
         await Load(1);
-        if (pics.Count != 20 || B("PauseScan").Content.ToString() != "继续")
+        if (pics.Count != 20 || B("PauseScan").Content.ToString() != Strings.T("继续"))
             throw new Exception("Lost partial results");
         await FillPage(resumePage);
         if (pics.Count != 30 || onlinePages.Scanned != 2)
@@ -94,7 +94,7 @@ public partial class App
         var task = Load(1);
         scanning.Cancel();
         await task;
-        if (B("PauseScan").Visibility != Visibility.Visible || !T("Status").Text.Contains("已暂停"))
+        if (B("PauseScan").Visibility != Visibility.Visible || !T("Status").Text.Contains(Strings.T("已暂停")))
             throw new Exception("Pause");
         var old = Load(1);
         readSource = (data, token) =>
@@ -209,7 +209,7 @@ public partial class App
                 throw new Exception("Name validation");
             var dialog = BuildLoginDialog(true);
             var panel = (StackPanel)dialog.Content;
-            if (!((TextBlock)panel.Children[0]).Text.Contains("下载前"))
+            if (!((TextBlock)panel.Children[0]).Text.Contains(Strings.English ? "before downloading" : "下载前"))
                 throw new Exception("Prompt");
             dialog.Close();
             SaveName("Example_123", true);

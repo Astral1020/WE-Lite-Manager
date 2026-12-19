@@ -27,7 +27,7 @@ public sealed class DisplaySize
             }
 
             if (a == 0)
-                return "未知";
+                return Strings.T("未知");
             if (Width / a == 8 && Height / a == 5)
                 return "16:10";
             if (Width / a == 5 && Height / a == 8)
@@ -71,7 +71,7 @@ public sealed class DisplaySize
 
 public sealed class ScreenFit
 {
-    public string Label = "未知", Color = "#CAD4E4", Reason = "没有可靠的作品尺寸";
+    public string Label = Strings.T("未知"), Color = "#CAD4E4", Reason = Strings.T("没有可靠的作品尺寸");
     public int W, H;
     public bool Dynamic, Perfect, Recommended;
     static readonly Regex SizePattern = new Regex(@"(?<!\d)([1-9]\d{2,4})\s*[xX×＊*]\s*([1-9]\d{2,4})(?!\d)", RegexOptions.Compiled);
@@ -82,17 +82,17 @@ public sealed class ScreenFit
         f.Dynamic = tags.Any(t => String.Equals(t, "Dynamic resolution", StringComparison.OrdinalIgnoreCase));
         if (f.Dynamic)
         {
-            f.Label = "动态适配";
+            f.Label = Strings.T("动态适配");
             f.Color = "#BDADFF";
-            f.Reason = "支持动态分辨率，实际布局取决于作品";
+            f.Reason = Strings.T("支持动态分辨率，实际布局取决于作品");
             return f;
         }
 
-        string source = w.SizeSource ?? "作品标签";
+        string source = w.SizeSource ?? Strings.T("作品标签");
         var match = SizePattern.Match(String.Join(" ", tags));
         if (!match.Success)
         {
-            source = "标题标注";
+            source = Strings.T("标题标注");
             var sizes = SizePattern.Matches(w.Title ?? "");
             if (sizes.Count != 1)
                 return f;
@@ -103,7 +103,7 @@ public sealed class ScreenFit
         f.H = int.Parse(match.Groups[2].Value);
         if (screen.Width == 0 || screen.Height == 0)
         {
-            f.Reason = "当前屏幕尺寸不可用";
+            f.Reason = Strings.T("当前屏幕尺寸不可用");
             return f;
         }
 
@@ -113,27 +113,27 @@ public sealed class ScreenFit
         f.Recommended = !f.Perfect && crop <= 0.120001 && scale <= 1.150001;
         if (f.Perfect)
         {
-            f.Label = "完美适配";
+            f.Label = Strings.T("完美适配");
             f.Color = "#72EAD0";
         }
         else if (f.Recommended)
         {
-            f.Label = "推荐";
+            f.Label = Strings.T("推荐");
             f.Color = "#8AC8FF";
         }
         else if (crop <= 0.25 && scale <= 1.5)
         {
-            f.Label = "可用";
+            f.Label = Strings.T("可用");
             f.Color = "#FFD08A";
         }
         else
         {
-            f.Label = "不推荐";
+            f.Label = Strings.T("不推荐");
             f.Color = "#FFABAA";
         }
 
-        string edges = sx < sy ? "左右" : "上下";
-        f.Reason = source + " " + new DisplaySize(f.W, f.H) + "\n铺满时" + (crop <= 0.001 ? "无明显裁切" : edges + "各裁约 " + (crop * 50).ToString("0.#") + "%") + (scale <= 1 ? "，无需放大" : "，放大约 " + ((scale - 1) * 100).ToString("0.#") + "%");
+        string edges = sx < sy ? Strings.T("左右") : Strings.T("上下");
+        f.Reason = source + " " + new DisplaySize(f.W, f.H) + Strings.T("\n铺满时") + (crop <= 0.001 ? Strings.T("无明显裁切") : edges + Strings.T("各裁约 ") + (crop * 50).ToString("0.#") + "%") + (scale <= 1 ? Strings.T("，无需放大") : Strings.T("，放大约 ") + ((scale - 1) * 100).ToString("0.#") + "%");
         return f;
     }
 

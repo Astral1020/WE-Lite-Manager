@@ -111,7 +111,7 @@ public partial class App
                 if (CanEdit(selected))
                 {
                     Clipboard.SetText(selected.Id);
-                    Status("已复制作品 ID。");
+                    Status(Strings.T("已复制作品 ID。"));
                 }
             }
             catch (Exception e)
@@ -123,7 +123,7 @@ public partial class App
 
     static string Summary(IEnumerable<Wall> rows)
     {
-        return rows.Count() + " 张 · " + LocalStore.Format(rows.Sum(w => w.Bytes));
+        return rows.Count() + Strings.T(" 张 · ") + LocalStore.Format(rows.Sum(w => w.Bytes));
     }
 
     void FilterLocal(int requested)
@@ -132,9 +132,9 @@ public partial class App
         string type = Pick("LocalType"), query = Text("Query");
         var activeRows = localRows.Where(w => !w.Local.Trash).ToList();
         T("LocalSize").Text = Summary(activeRows.Where(w => w.Local.Source == "已导入"));
-        T("OtherSize").Text = "缓存   " + Summary(activeRows.Where(w => w.Local.IsCache)) + "\n回收站   " + Summary(localRows.Where(w => w.Local.Trash));
-        T("LocalHelp").Text = InTrash ? "还原会放回原目录。彻底删除后无法恢复。" : source == 4 || source >= 6 ? "缓存按作品 ID 匹配，版本可能不同。可从缓存导入，移除缓存不影响已导入副本。" : "勾选卡片右上角可批量管理本页。内置壁纸和自建项目受保护。";
-        var list = localRows.Where(w => w.Local.Trash == InTrash && (InTrash || (source == 0 ? !w.Local.IsCache : source >= 6 ? w.Local.IsCache && Workshop.Has(w.Id) == (source == 7) : w.Local.Source == Get<ComboBox>("LocalSource").SelectedItem.ToString())) && (type == "" || w.Tags[0] == type) && (w.Title + " " + w.Id + " " + String.Join(" ", w.Tags)).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+        T("OtherSize").Text = Strings.T("缓存   ") + Summary(activeRows.Where(w => w.Local.IsCache)) + Strings.T("\n回收站   ") + Summary(localRows.Where(w => w.Local.Trash));
+        T("LocalHelp").Text = InTrash ? Strings.T("还原会放回原目录。彻底删除后无法恢复。") : source == 4 || source >= 6 ? Strings.T("缓存按作品 ID 匹配，版本可能不同。可从缓存导入，移除缓存不影响已导入副本。") : Strings.T("勾选卡片右上角可批量管理本页。内置壁纸和自建项目受保护。");
+        var list = localRows.Where(w => w.Local.Trash == InTrash && (InTrash || (source == 0 ? !w.Local.IsCache : source >= 6 ? w.Local.IsCache && Workshop.Has(w.Id) == (source == 7) : w.Local.Source == choiceKeys["LocalSource"][source])) && (type == "" || w.Tags[0] == type) && (w.Title + " " + w.Id + " " + String.Join(" ", w.Tags)).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
         candidates = (sort == 1 ? list.OrderByDescending(w => w.Bytes) : sort == 2 ? list.OrderBy(w => w.Bytes) : sort == 3 ? list.OrderBy(w => w.Title) : list.OrderByDescending(w => w.Local.Date)).ThenBy(w => w.Id).ToList();
         ShowResults(requested);
     }
@@ -145,7 +145,7 @@ public partial class App
             return;
         var cb = new CheckBox
         {
-            ToolTip = "勾选后批量管理",
+            ToolTip = Strings.T("勾选后批量管理"),
             Margin = new Thickness(7, 7, 0, 7),
             IsEnabled = !editing && !busy
         };
@@ -166,10 +166,10 @@ public partial class App
     void UpdateMarks()
     {
         bool enabled = marked.Count > 0 && !busy && !editing;
-        T("Picked").Text = marked.Count == 0 ? "未勾选壁纸" : "已选 " + Summary(marked);
+        T("Picked").Text = marked.Count == 0 ? Strings.T("未勾选壁纸") : Strings.T("已选 ") + Summary(marked);
         B("PickPage").IsEnabled = marks.Count > 0 && !busy && !editing;
         B("Unpick").IsEnabled = B("Batch").IsEnabled = B("PurgeBatch").IsEnabled = enabled;
-        B("Batch").Content = InTrash ? "还原勾选项" : "移到回收站";
+        B("Batch").Content = InTrash ? Strings.T("还原勾选项") : Strings.T("移到回收站");
         B("Batch").Foreground = ColorOf(InTrash ? "#7DE6D6" : "#FFBCB5");
         B("Batch").Background = ColorOf(InTrash ? "#20474F" : "#412A34");
         B("PurgeBatch").Visibility = Visible(InTrash);
@@ -183,7 +183,7 @@ public partial class App
         Get<StackPanel>("LocalActions").Visibility = Visible(local && w != null && w.Local != null);
         Get<UniformGrid>("OnlineActions").Visibility = Visible(!local);
         B("Action").Visibility = Visibility.Visible;
-        B("Folder").Content = local && w != null ? "打开所在文件夹" : "打开壁纸目录";
+        B("Folder").Content = local && w != null ? Strings.T("打开所在文件夹") : Strings.T("打开壁纸目录");
         if (!local || w == null || w.Local == null)
             return;
         var e = w.Local;
@@ -192,11 +192,11 @@ public partial class App
         T("Tags").Text = (editable ? "ID " + w.Id + "   ·   " : "") + String.Join("  /  ", w.Tags.Take(8));
         B("RemoveLocal").Visibility = B("LocalLink").Visibility = B("CopyId").Visibility = Visible(editable);
         B("RemoveLocal").IsEnabled = !busy && !editing;
-        B("RemoveLocal").Content = e.Trash ? "彻底删除此项" : e.IsCache ? "缓存移到回收站" : "删除此壁纸";
-        T("LocalNote").Text = e.Trash ? "还原目标：" + e.Source : (e.Usage != null ? "当前配置用于" + e.Usage + "。建议先更换再删除。" : !editable ? "受保护，仅可查看或应用。" : e.IsCache ? (Workshop.Has(w.Id) ? "本机已有该 ID 的壁纸。" : "可从缓存导入，无需重新下载。") : "删除后可以从回收站还原。");
+        B("RemoveLocal").Content = e.Trash ? Strings.T("彻底删除此项") : e.IsCache ? Strings.T("缓存移到回收站") : Strings.T("删除此壁纸");
+        T("LocalNote").Text = e.Trash ? Strings.T("还原目标：") + Strings.T(e.Source) : (e.Usage != null ? Strings.T("当前配置用于") + e.Usage + Strings.T("。建议先更换再删除。") : !editable ? Strings.T("受保护，仅可查看或应用。") : e.IsCache ? (Workshop.Has(w.Id) ? Strings.T("本机已有该 ID 的壁纸。") : Strings.T("可从缓存导入，无需重新下载。")) : Strings.T("删除后可以从回收站还原。"));
         if (e.Trash || e.IsCache)
         {
-            B("Action").Content = e.Trash ? "还原到原目录" : Workshop.Has(w.Id) ? "已经导入" : "从缓存导入";
+            B("Action").Content = e.Trash ? Strings.T("还原到原目录") : Workshop.Has(w.Id) ? Strings.T("已经导入") : Strings.T("从缓存导入");
             B("Action").IsEnabled = editable && !busy && !editing && (e.Trash || !Workshop.Has(w.Id));
         }
     }
@@ -208,13 +208,13 @@ public partial class App
         bool restore = rows[0].Local.Trash;
         if (rows.Any(w => w.Local.Trash != restore) || purge && !restore)
             return;
-        string verb = import ? "从缓存导入" : purge ? "彻底删除" : restore ? "还原" : "移到回收站";
-        string message = verb + "  " + Summary(rows) + "\n\n" + String.Join("\n", rows.Take(5).Select(w => w.Local.Source + " · " + w.Title.Substring(0, Math.Min(w.Title.Length, 60))));
+        string verb = import ? Strings.T("从缓存导入") : purge ? Strings.T("彻底删除") : restore ? Strings.T("还原") : Strings.T("移到回收站");
+        string message = verb + "  " + Summary(rows) + "\n\n" + String.Join("\n", rows.Take(5).Select(w => Strings.T(w.Local.Source) + " · " + w.Title.Substring(0, Math.Min(w.Title.Length, 60))));
         if (rows.Length > 5)
-            message += "\n另有 " + (rows.Length - 5) + " 项";
-        message += "\n\n" + (purge ? "此操作无法撤销，将永久删除以上文件。" : import ? "成功导入后将清理这份下载缓存，只保留壁纸库中的文件。" : restore ? "还原至原目录。遇到同名项目将跳过。" : "仍占磁盘空间，可在本机管理的回收站还原。不会更改 Steam 订阅。");
+            message += Strings.T("\n另有 ") + (rows.Length - 5) + Strings.T(" 项");
+        message += "\n\n" + (purge ? Strings.T("此操作无法撤销，将永久删除以上文件。") : import ? Strings.T("成功导入后将清理这份下载缓存，只保留壁纸库中的文件。") : restore ? Strings.T("还原至原目录。遇到同名项目将跳过。") : Strings.T("仍占磁盘空间，可在本机管理的回收站还原。不会更改 Steam 订阅。"));
         if (rows.Any(w => w.Local.Usage != null))
-            message += "\n\n注意：包含当前桌面或屏保使用的项目，删除可能导致显示中断。建议先更换。";
+            message += Strings.T("\n\n注意：包含当前桌面或屏保使用的项目，删除可能导致显示中断。建议先更换。");
         if (MessageBox.Show(win, message, verb, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         editing = true;
@@ -224,7 +224,7 @@ public partial class App
         try
         {
             win.IsEnabled = false;
-            Status("正在处理 " + rows.Length + " 项…");
+            Status(Strings.T("正在处理 ") + rows.Length + Strings.T(" 项…"));
             await Task.Run(() =>
             {
                 foreach (var item in rows)
@@ -252,8 +252,8 @@ public partial class App
         }
 
         await Load(previous);
-        Status(imported ?? (verb + "成功 " + (rows.Length - failures.Count) + " 项，失败 " + failures.Count + " 项。"));
+        Status(imported ?? (verb + Strings.T("成功 ") + (rows.Length - failures.Count) + Strings.T(" 项，失败 ") + failures.Count + Strings.T(" 项。")));
         if (failures.Count > 0)
-            MessageBox.Show(win, String.Join("\n", failures.Take(8)), "部分项目未完成", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(win, String.Join("\n", failures.Take(8)), Strings.T("部分项目未完成"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 }

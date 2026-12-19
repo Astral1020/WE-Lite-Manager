@@ -9,8 +9,14 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 ## 快速开始
 
 1. 在 [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest) 的 Assets 下选择文件名以 `-win-x64.zip` 结尾的压缩包，完整解压到较短的路径。运行环境为 Windows x64 和 .NET Framework 4.8。
-2. 打开 `bin\WE-Lite.exe` 即可浏览。应用界面为简体中文。使用「WE 设置」检查或选择已安装的 Wallpaper Engine 目录。
+2. 打开 `bin\WE-Lite.exe` 即可浏览。可在右下角切换简体中文和 English。使用「WE 设置」检查或选择已安装的 Wallpaper Engine 目录。
 3. 下载壁纸还需单独安装 SteamCMD，见下方步骤。发布包不含 Wallpaper Engine 和 SteamCMD。
+
+## 语言与主题
+
+右下角的两个下拉框可以直接切换界面语言和主题，首次启动默认简体中文、深色。可选深色、浅色或跟随系统，跟随系统会读取 Windows 的应用颜色模式，不更改系统设置。
+
+切换语言后保留搜索词和筛选条件，从第一页重新加载。作品标题、简介和外部程序的文字保留原文。语言和主题保存在 `%LOCALAPPDATA%\WE Lite Manager\appearance.txt`。
 
 ## 从 Valve 获取 SteamCMD
 
@@ -27,7 +33,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.1.0 的 [Workshop.cs](Workshop.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
+Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.2.0 的 [Workshop.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.2.0/Workshop.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

@@ -65,7 +65,7 @@ public partial class App
                 }
             };
             var fit = ScreenFit.Rate(sample, screen);
-            if (fit.Label != labels[i])
+            if (fit.Label != Strings.T(labels[i]))
                 throw new Exception(sizes[i] + " " + fit.Label);
             candidates.Add(sample);
         }
@@ -147,8 +147,8 @@ public partial class App
         }
 
         Select(selected, active);
-        T("Page").Text = "离线缓存   1   /   12     ·     24 张";
-        Status("本地布局测试");
+        T("Page").Text = Strings.English ? "Offline 1 / 12 · 24" : "离线缓存   1   /   12     ·     24 张";
+        Status(Strings.English ? "Layout test" : "本地布局测试");
         Get<ComboBox>("Age").SelectedIndex = 2;
         Get<ComboBox>("Resolution").SelectedIndex = 4;
         foreach (var size in new[]
@@ -243,8 +243,34 @@ public partial class App
                 throw new Exception("UI age filter failed");
             Get<TextBox>("Query").Text = pics.Keys.First().Id;
             Load(1).GetAwaiter().GetResult();
-            if (pics.Count != 1 || !T("Page").Text.Contains("离线缓存"))
+            if (pics.Count != 1 || !T("Page").Text.Contains(Strings.T("离线缓存   ").Trim()))
                 throw new Exception("UI cache search failed");
+            var language = Get<ComboBox>("Language");
+            int original = language.SelectedIndex;
+            var theme = Get<ComboBox>("Theme");
+            int previous = theme.SelectedIndex;
+            var query = Text("Query");
+            foreach (var i in new[] { 1 - original, original })
+            {
+                language.SelectedIndex = i;
+                if (B("Search").Content.ToString() != (i == 1 ? "Search" : "搜索") ||
+                    Pick("Age") != "Everyone" || Text("Query") != query || pics.Count != 1)
+                    throw new Exception("Language switch failed");
+            }
+            foreach (var i in new[] { 1, 0, 2, previous })
+            {
+                theme.SelectedIndex = i;
+                if (Appearance.Theme != Appearance.Themes[i] || pics.Count != 1 ||
+                    (i < 2 && ((SolidColorBrush)win.Background).Color != (Color)ColorConverter.ConvertFromString(i == 1 ? "#F1F5FA" : "#10151E")))
+                    throw new Exception("Theme switch failed");
+            }
+            Appearance.Save();
+            Strings.English = original == 0;
+            Appearance.Theme = "";
+            Appearance.Read(false, new string[0]);
+            if (Strings.English != (original == 1) || Appearance.Theme != Appearance.Themes[previous])
+                throw new Exception("Appearance settings were not restored");
+            result += " appearance=passed";
             result += " uiEveryone=" + everyone + " uiSearch=passed";
             try
             {

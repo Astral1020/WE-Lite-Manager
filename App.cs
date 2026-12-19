@@ -51,13 +51,14 @@ public partial class App
 
     string Pick(string key)
     {
-        return Index(key) <= 0 ? "" : Get<ComboBox>(key).Text.Split('|').Last().Trim();
+        return Index(key) <= 0 ? "" : choiceKeys[key][Index(key)].Split('|').Last().Trim();
     }
 
     void Choices(string key, string items)
     {
         var c = Get<ComboBox>(key);
-        c.ItemsSource = items.Split(';');
+        choiceKeys[key] = items.Split(';');
+        c.ItemsSource = Strings.T(items).Split(';');
         c.SelectedIndex = 0;
     }
 
@@ -89,7 +90,7 @@ public partial class App
     SemaphoreSlim slots = new SemaphoreSlim(5);
     static SolidColorBrush ColorOf(string hex)
     {
-        return (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
+        return Palette.Brush(hex);
     }
 
     static void ShowError(Exception ex)
@@ -108,6 +109,9 @@ public partial class App
         {
             var app = new Application();
             var ui = new App();
+            var testing = test || args.Contains("--library");
+            Appearance.Read(testing, args);
+            Palette.Apply(Appearance.Theme, true);
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
                 ui.win = (Window)XamlReader.Load(stream);
             if (args.Contains("--library"))
@@ -150,6 +154,7 @@ public partial class App
 
     void Init(bool test)
     {
+        InitAppearance(test);
         InitCenters(test);
         InitLibrary();
         if (!test)
@@ -198,6 +203,7 @@ public partial class App
             {
                 if (win.WindowState != WindowState.Minimized)
                     ReadDisplay();
+                Palette.Apply(Appearance.Theme);
             };
             monitorTimer.Start();
             win.Closed += delegate
@@ -331,7 +337,7 @@ public partial class App
             {
                 string folder = selected != null && selected.Local != null ? selected.Local.Dir : Workshop.Backup;
                 if (!Directory.Exists(folder))
-                    throw new IOException("目录已变化，请重新扫描。");
+                    throw new IOException(Strings.T("目录已变化，请重新扫描。"));
                 Process.Start("explorer.exe", "\"" + folder + "\"");
             }
             catch (Exception e)
@@ -344,7 +350,7 @@ public partial class App
             if (busy || editing)
             {
                 e.Cancel = true;
-                Status("请先等待当前操作结束。");
+                Status(Strings.T("请先等待当前操作结束。"));
             }
         };
         Select(null, null);
@@ -376,7 +382,7 @@ public partial class App
                 await Load(1);
             }
             else
-                await Download(id, "工坊作品 " + id);
+                await Download(id, Strings.T("工坊作品 ") + id);
         }
         else
             await Load(1);
@@ -394,7 +400,7 @@ public partial class App
     {
         if (onlinePages != null)
         {
-            onlinePages.Refit(screen, Get<ComboBox>("FitFilter").SelectedItem as string);
+            onlinePages.Refit(screen, FitChoice());
             await FillPage(1);
         }
         else if (candidates != null)
@@ -413,8 +419,8 @@ public partial class App
     void ScanProgress(WorkshopPages data, int requested)
     {
         int found = Math.Min(30, Math.Max(0, data.Count - (requested - 1) * 30));
-        T("Page").Text = "第 " + requested + " 页   ·   " + found + " / 30 张";
-        T("Tip").Text = "已查工坊 " + data.Scanned + " 页   ·   共匹配 " + data.Count + " 张";
+        T("Page").Text = Strings.T("第 ") + requested + Strings.T(" 页   ·   ") + found + Strings.T(" / 30 张");
+        T("Tip").Text = Strings.T("已查工坊 ") + data.Scanned + Strings.T(" 页   ·   共匹配 ") + data.Count + Strings.T(" 张");
     }
 
     static async Task ReadSource(WorkshopPages data, CancellationToken token)
@@ -445,7 +451,7 @@ public partial class App
         try
         {
             B("Prev").IsEnabled = B("Next").IsEnabled = false;
-            B("PauseScan").Content = "暂停";
+            B("PauseScan").Content = Strings.T("暂停");
             B("PauseScan").Visibility = data.NeedsMore(requested) ? Visibility.Visible : Visibility.Collapsed;
             Select(null, null);
             Get<WrapPanel>("Cards").Children.Clear();
@@ -458,14 +464,14 @@ public partial class App
                     Card(w, version);
                 if (!data.NeedsMore(requested))
                     break;
-                Status("正在读取工坊第 " + (data.Scanned + 1) + " 页，匹配满 30 张后自动停止。");
+                Status(Strings.T("正在读取工坊第 ") + (data.Scanned + 1) + Strings.T(" 页，匹配满 30 张后自动停止。"));
                 await readSource(data, run.Token);
                 run.Token.ThrowIfCancellationRequested();
             }
         }
         catch (Exception e)
         {
-            failure = run.IsCancellationRequested ? "已暂停" : Workshop.Explain(e);
+            failure = run.IsCancellationRequested ? Strings.T("已暂停") : Workshop.Explain(e);
         }
         finally
         {
@@ -479,7 +485,7 @@ public partial class App
         bool paused = failure != null;
         resumePage = requested;
         B("PauseScan").Visibility = paused ? Visibility.Visible : Visibility.Collapsed;
-        B("PauseScan").Content = "继续";
+        B("PauseScan").Content = Strings.T("继续");
         if (requested > data.LastPage)
         {
             requested = data.LastPage;
@@ -489,10 +495,10 @@ public partial class App
 
         page = requested;
         ScanProgress(data, page);
-        T("Page").Text = "第 " + page + " 页" + (data.End ? " / 共 " + data.LastPage + " 页" : "") + "   ·   " + pics.Count + " 张";
+        T("Page").Text = Strings.T("第 ") + page + Strings.T(" 页") + (data.End ? Strings.T(" / 共 ") + data.LastPage + Strings.T(" 页") : "") + "   ·   " + pics.Count + Strings.T(" 张");
         B("Prev").IsEnabled = page > 1;
         B("Next").IsEnabled = page < data.LastPage || (!data.End && !paused);
-        if (paused && data.Scanned == 0 && failure != "已暂停" && offlineFallback != null)
+        if (paused && data.Scanned == 0 && failure != Strings.T("已暂停") && offlineFallback != null)
         {
             onlinePages = null;
             sourceProblem = failure;
@@ -502,11 +508,11 @@ public partial class App
             ShowResults(1);
         }
         else if (paused)
-            Status(failure + "。已保留找到的作品，点击「继续」接着搜索。");
+            Status(failure + Strings.T("。已保留找到的作品，点击「继续」接着搜索。"));
         else if (data.End && page == data.LastPage)
-            Status("已到工坊结果末尾，共匹配 " + data.Count + " 张。");
+            Status(Strings.T("已到工坊结果末尾，共匹配 ") + data.Count + Strings.T(" 张。"));
         else
-            Status("已凑满 30 张。下一页会先显示已找到的剩余作品。");
+            Status(Strings.T("已凑满 30 张。下一页会先显示已找到的剩余作品。"));
         if (!paused)
             BeginWarm();
     }
@@ -541,9 +547,9 @@ public partial class App
             Get<DockPanel>("FilterPane").IsEnabled = mode == "Online";
             Get<Border>("LocalPanel").Visibility = Visible(mode == "Offline");
             Get<Border>("WorkshopPanel").Visibility = Visible(mode != "Offline");
-            Get<TextBox>("Query").ToolTip = mode == "Offline" ? "按名称、标签或作品 ID 搜索本机壁纸" : "输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载";
+            Get<TextBox>("Query").ToolTip = mode == "Offline" ? Strings.T("按名称、标签或作品 ID 搜索本机壁纸") : Strings.T("输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载");
             B("Next").IsEnabled = B("Prev").IsEnabled = false;
-            Status("正在读取壁纸…");
+            Status(Strings.T("正在读取壁纸…"));
             Select(null, null);
             Get<WrapPanel>("Cards").Children.Clear();
             pics.Clear();
@@ -581,12 +587,12 @@ public partial class App
                 if (!On("OnlyCache"))
                 {
                     onlinePages = new WorkshopPages(p => Workshop.Url(p, sort, q, tags), allowed);
-                    onlinePages.Refit(screen, Get<ComboBox>("FitFilter").SelectedItem as string);
+                    onlinePages.Refit(screen, FitChoice());
                     await FillPage(requested);
                     return;
                 }
 
-                problem = "已选择离线模式";
+                problem = Strings.T("已选择离线模式");
                 items = offlineFallback();
             }
             else if (mode == "Offline")
@@ -615,8 +621,8 @@ public partial class App
         {
             if (version == epoch)
             {
-                Status("读取失败 · " + ex.GetBaseException().Message);
-                T("Page").Text = "请重新搜索";
+                Status(Strings.T("读取失败 · ") + ex.GetBaseException().Message);
+                T("Page").Text = Strings.T("请重新搜索");
             }
         }
     }
@@ -627,7 +633,7 @@ public partial class App
         if (screen != null && screen.Width == next.Width && screen.Height == next.Height)
             return;
         screen = next;
-        T("ScreenInfo").Text = screen.Width > 0 ? "当前屏幕  " + screen : "未识别屏幕尺寸";
+        T("ScreenInfo").Text = screen.Width > 0 ? Strings.T("当前屏幕  ") + screen : Strings.T("未识别屏幕尺寸");
         Refilter();
     }
 
@@ -639,9 +645,9 @@ public partial class App
         int version = ++epoch;
         string problem = sourceProblem;
         int skipped = sourceSkipped;
-        string choice = Get<ComboBox>("FitFilter").SelectedItem as string;
+        string choice = FitChoice();
         var items = candidates.Where(w => ScreenFit.Rate(w, screen).Accept(choice)).ToList();
-        T("Tip").Text = (mode == "Offline" ? "本机壁纸" : mode == "Saved" ? "本地收藏" : "浏览缓存") + "  ·  匹配 " + items.Count + " / " + candidates.Count + " 张";
+        T("Tip").Text = (mode == "Offline" ? Strings.T("本机壁纸") : mode == "Saved" ? Strings.T("本地收藏") : Strings.T("浏览缓存")) + Strings.T("  ·  匹配 ") + items.Count + " / " + candidates.Count + Strings.T(" 张");
         int count = Math.Max(1, (items.Count + 29) / 30);
         requested = Math.Min(count, requested);
         localNext = items.Skip(requested * 30).Take(30).ToList();
@@ -652,7 +658,7 @@ public partial class App
         Get<ScrollViewer>("Scroll").ScrollToTop();
         page = requested;
         pages = count;
-        T("Page").Text = (problem == null ? "" : "离线缓存   ") + page + "   /   " + pages + "     ·     " + items.Count + " 张";
+        T("Page").Text = (problem == null ? "" : Strings.T("离线缓存   ")) + page + "   /   " + pages + "     ·     " + items.Count + Strings.T(" 张");
         B("Prev").IsEnabled = page > 1;
         B("Next").IsEnabled = page < pages;
         foreach (var w in items)
@@ -661,29 +667,29 @@ public partial class App
         BeginWarm();
         if (mode == "Offline")
         {
-            Status((items.Count == 0 ? "当前范围没有匹配的项目，请检查筛选条件。" : "点击卡片查看详情，勾选右上角可批量管理。") + (skipped == 0 ? "" : " 已跳过 " + skipped + " 个不可读或不支持的项目。"));
+            Status((items.Count == 0 ? Strings.T("当前范围没有匹配的项目，请检查筛选条件。") : Strings.T("点击卡片查看详情，勾选右上角可批量管理。")) + (skipped == 0 ? "" : Strings.T(" 已跳过 ") + skipped + Strings.T(" 个不可读或不支持的项目。")));
             return;
         }
 
         if (problem != null)
         {
-            Status(problem + "。当前只搜索本地缓存，未获取在线结果。");
+            Status(problem + Strings.T("。当前只搜索本地缓存，未获取在线结果。"));
             return;
         }
 
         if (items.Count == 0 && candidates.Count > 0)
         {
-            Status("未匹配当前适配条件，请换一页或选择「全部适配程度」。");
+            Status(Strings.T("未匹配当前适配条件，请换一页或选择「全部适配程度」。"));
             return;
         }
 
         if (mode == "Online" && items.Count == 0 && Pick("Age") != "")
         {
-            Status("本页没有匹配该分级的公开作品。工坊浏览未登录，部分内容可能不可见。");
+            Status(Strings.T("本页没有匹配该分级的公开作品。工坊浏览未登录，部分内容可能不可见。"));
             return;
         }
 
-        Status((items.Count == 0 ? "本页没有匹配作品，可尝试下一页或清空筛选。" : "点击作品查看详情。收藏仅保存在本机。") + (skipped > 0 ? "  跳过 " + skipped + " 个不支持的项目。" : "") + (busy ? "  SteamCMD 正在运行。" : ""));
+        Status((items.Count == 0 ? Strings.T("本页没有匹配作品，可尝试下一页或清空筛选。") : Strings.T("点击作品查看详情。收藏仅保存在本机。")) + (skipped > 0 ? Strings.T("  跳过 ") + skipped + Strings.T(" 个不支持的项目。") : "") + (busy ? Strings.T("  SteamCMD 正在运行。") : ""));
     }
 
     void FitCards()
@@ -716,7 +722,7 @@ public partial class App
         MakeMark(cover, w);
         content.Children.Add(cover);
         content.Children.Add(new TextBlock { Text = w.Title, Margin = new Thickness(9, 8, 9, 4), TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold });
-        string info = Regex.Replace(w.Info.Replace(" x ", "×").Replace("Scene", "场景").Replace("Video", "视频"), @"\s+", " ");
+        string info = Regex.Replace(w.Info.Replace(" x ", "×").Replace("Scene", Strings.T("场景")).Replace("Video", Strings.T("视频")), @"\s+", " ");
         content.Children.Add(new TextBlock { Text = info, Margin = new Thickness(9, 0, 7, 9), FontSize = 11, Foreground = ColorOf("#ABC2D9"), TextTrimming = TextTrimming.CharacterEllipsis });
         var tile = new Border
         {
@@ -768,7 +774,7 @@ public partial class App
         }
         catch
         {
-            image.ToolTip = "预览暂不可用";
+            image.ToolTip = Strings.T("预览暂不可用");
         }
         finally
         {
@@ -786,7 +792,7 @@ public partial class App
         selected = w;
         if (tile != null)
             tile.BorderBrush = ColorOf("#65DECB");
-        T("TitleText").Text = w == null ? "请选择一张壁纸" : w.Title;
+        T("TitleText").Text = w == null ? Strings.T("请选择一张壁纸") : w.Title;
         T("Meta").Text = w == null ? "" : w.Label + "   ·   " + Regex.Replace(w.Info.Replace(" x ", "×"), @"\s+", " ");
         Get<Border>("FitBox").Visibility = w == null ? Visibility.Collapsed : Visibility.Visible;
         if (w != null)
@@ -802,9 +808,9 @@ public partial class App
         Get<Image>("Preview").Source = w == null ? null : pics[w].Source;
         B("Open").IsEnabled = w != null && Workshop.Valid(w.Id) && w.Project == null;
         B("Fav").IsEnabled = w != null && w.Project == null;
-        B("Fav").Content = w != null && stars.Any(x => x.Id == w.Id) ? "取消收藏" : "本地收藏";
+        B("Fav").Content = w != null && stars.Any(x => x.Id == w.Id) ? Strings.T("取消收藏") : Strings.T("本地收藏");
         B("Action").IsEnabled = w != null && !busy;
-        B("Action").Content = busy ? "正在下载…" : w != null && (w.Project != null || Workshop.Has(w.Id)) ? "应用到桌面" : "下载到本机";
+        B("Action").Content = busy ? Strings.T("正在下载…") : w != null && (w.Project != null || Workshop.Has(w.Id)) ? Strings.T("应用到桌面") : Strings.T("下载到本机");
         LocalDetails(w);
     }
 
@@ -814,12 +820,12 @@ public partial class App
         {
             string name = EngineSetup.Running().Where(p => !String.IsNullOrEmpty(p) && EngineSetup.SameRoot(Path.GetDirectoryName(p), Workshop.Root)).Select(p => Path.GetFileNameWithoutExtension(p)).FirstOrDefault();
             if (name == null)
-                throw new Exception("请先启动独立版 Wallpaper Engine。");
+                throw new Exception(Strings.T("请先启动独立版 Wallpaper Engine。"));
             string path = item.Project ?? Path.Combine(Workshop.Backup, item.Id, "project.json");
             if (!File.Exists(path))
-                throw new Exception("未找到壁纸文件。");
+                throw new Exception(Strings.T("未找到壁纸文件。"));
             Process.Start(new ProcessStartInfo(Path.Combine(Workshop.Root, name + ".exe"), "-control openWallpaper -file \"" + path + "\"") { WorkingDirectory = Workshop.Root });
-            Status("已发送切换请求，请查看桌面。");
+            Status(Strings.T("已发送切换请求，请查看桌面。"));
         }
         catch (Exception e)
         {
@@ -836,17 +842,17 @@ public partial class App
         string login = loginName;
         if (!File.Exists(Workshop.Cmd) && !File.Exists(Workshop.Bootstrap))
         {
-            Status("找不到 SteamCMD，请参阅 README。");
+            Status(Strings.T("找不到 SteamCMD，请参阅 README。"));
             return;
         }
 
-        if (MessageBox.Show(title + "\n\n将单独下载作品 " + id + "，成功导入后自动清理本次缓存。请在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。不会修改订阅。", "确认下载", MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+        if (MessageBox.Show(title + Strings.T("\n\n将单独下载作品 ") + id + Strings.T("，成功导入后自动清理本次缓存。请在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。不会修改订阅。"), Strings.T("确认下载"), MessageBoxButton.OKCancel) != MessageBoxResult.OK)
             return;
         try
         {
             busy = true;
             Select(selected, active);
-            Status("等待 SteamCMD 登录与下载…");
+            Status(Strings.T("等待 SteamCMD 登录与下载…"));
             Workshop.Prepare();
             string dir = Path.GetDirectoryName(Workshop.Cmd);
             string source = Path.Combine(LocalStore.Cache, id);
@@ -854,7 +860,7 @@ public partial class App
             {
                 var cache = Path.Combine(dir, "previous-" + id + "-" + Guid.NewGuid().ToString("N"));
                 if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
-                    throw new Exception("缓存目录为链接，已停止。");
+                    throw new Exception(Strings.T("缓存目录为链接，已停止。"));
                 Directory.Move(source, cache);
             }
 
@@ -867,10 +873,10 @@ public partial class App
             {
                 await Task.Run(() => p.WaitForExit());
                 if (p.ExitCode != 0 || !File.Exists(Path.Combine(source, "project.json")))
-                    throw new Exception("未完成下载，请检查登录、作品权限和 SteamCMD 日志。");
+                    throw new Exception(Strings.T("未完成下载，请检查登录、作品权限和 SteamCMD 日志。"));
             }
 
-            Status("正在验证并导入 " + id + "…");
+            Status(Strings.T("正在验证并导入 ") + id + "…");
             var result = await Task.Run(() => LocalStore.ImportDownload(id));
             if (mode == "Offline")
                 await Load(page);

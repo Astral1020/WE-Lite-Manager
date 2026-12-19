@@ -49,13 +49,13 @@ public partial class App
 
     void AccountLabel()
     {
-        B("Account").Content = loginName == "" ? "设置 Steam 登录名" : "Steam  ·  " + loginName.Substring(0, 1) + "***   更改";
+        B("Account").Content = loginName == "" ? Strings.T("设置 Steam 登录名") : "Steam  ·  " + loginName.Substring(0, 1) + Strings.T("***   更改");
     }
 
     void SaveName(string name, bool remember)
     {
         if (name != "" && !ValidName(name))
-            throw new ArgumentException("请输入 2–64 位字母、数字或下划线组成的 Steam 登录名。");
+            throw new ArgumentException(Strings.T("请输入 2–64 位字母、数字或下划线组成的 Steam 登录名。"));
         if (remember && name != "")
         {
             Directory.CreateDirectory(Workshop.Data);
@@ -72,14 +72,14 @@ public partial class App
     {
         var dialog = new Window
         {
-            Title = "WE Lite  ·  Steam 登录名",
+            Title = Strings.T("WE Lite  ·  Steam 登录名"),
             Width = Math.Min(430, SystemParameters.WorkArea.Width),
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false,
             Background = ColorOf("#18202D"),
-            Foreground = win.Foreground,
+            Foreground = ColorOf("#EDF2FB"),
             FontFamily = win.FontFamily,
             FontSize = 13,
             UseLayoutRounding = true
@@ -100,8 +100,8 @@ public partial class App
             Margin = new Thickness(22)
         };
         dialog.Content = panel;
-        panel.Children.Add(new TextBlock { Text = download ? "下载前请设置 Steam 登录名" : "设置 Steam 登录名", FontSize = 18, FontWeight = FontWeights.Bold });
-        panel.Children.Add(new TextBlock { Text = "请使用已购买 Wallpaper Engine 的账号登录名。密码和验证码只在 SteamCMD 窗口输入。", TextWrapping = TextWrapping.Wrap, Foreground = ColorOf("#B9CDDF"), Margin = new Thickness(0, 10, 0, 14) });
+        panel.Children.Add(new TextBlock { Text = download ? Strings.T("下载前请设置 Steam 登录名") : Strings.T("设置 Steam 登录名"), TextWrapping = TextWrapping.Wrap, FontSize = 18, FontWeight = FontWeights.Bold });
+        panel.Children.Add(new TextBlock { Text = Strings.T("请使用已购买 Wallpaper Engine 的账号登录名。密码和验证码只在 SteamCMD 窗口输入。"), TextWrapping = TextWrapping.Wrap, Foreground = ColorOf("#B9CDDF"), Margin = new Thickness(0, 10, 0, 14) });
         var input = new TextBox
         {
             Name = "LoginName",
@@ -112,14 +112,14 @@ public partial class App
         var remember = new CheckBox
         {
             Name = "Remember",
-            Content = "在这台电脑上记住登录名",
+            Content = Strings.T("在这台电脑上记住登录名"),
             IsChecked = rememberName,
             Margin = new Thickness(0, 13, 0, 4)
         };
         panel.Children.Add(remember);
         var hint = new TextBlock
         {
-            Text = "不勾选时仅本次运行有效。",
+            Text = Strings.T("不勾选时仅本次运行有效。"),
             Foreground = ColorOf("#9CAFC7"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 1, 0, 16)
@@ -133,20 +133,20 @@ public partial class App
         var clear = new Button
         {
             Name = "Forget",
-            Content = "清除",
+            Content = Strings.T("清除"),
             Visibility = loginName == "" ? Visibility.Collapsed : Visibility.Visible
         };
         var submit = new Button
         {
             Name = "Submit",
-            Content = download ? "确定并继续" : "确定",
+            Content = download ? Strings.T("确定并继续") : Strings.T("确定"),
             IsDefault = true,
             Background = ColorOf("#65DECB"),
             Foreground = ColorOf("#102530")
         };
         var cancel = new Button
         {
-            Content = "取消",
+            Content = Strings.T("取消"),
             IsCancel = true
         };
         DockPanel.SetDock(submit, Dock.Right);
@@ -160,7 +160,7 @@ public partial class App
             try
             {
                 if (!forget && !ValidName(value))
-                    throw new ArgumentException("请输入 Steam 登录名，可使用 2–64 位字母、数字或下划线。");
+                    throw new ArgumentException(Strings.T("请输入 Steam 登录名，可使用 2–64 位字母、数字或下划线。"));
                 SaveName(value, !forget && remember.IsChecked == true);
                 dialog.DialogResult = !forget;
             }

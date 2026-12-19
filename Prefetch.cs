@@ -59,7 +59,7 @@ public partial class App
             {
                 while (data.NeedsMore(next))
                 {
-                    WarmLabel("匹配 " + data.Slice(next).Count + " / 30");
+                    WarmLabel(Strings.T("匹配 ") + data.Slice(next).Count + " / 30");
                     await readSource(data, token);
                     token.ThrowIfCancellationRequested();
                 }
@@ -67,14 +67,14 @@ public partial class App
                 if (data.End && data.LastPage < next)
                 {
                     B("Next").IsEnabled = false;
-                    WarmLabel("已到末页");
+                    WarmLabel(Strings.T("已到末页"));
                     return;
                 }
             }
 
             var list = data == null ? localNext : data.Slice(next);
             int done = 0;
-            WarmLabel("预览 0 / " + list.Count);
+            WarmLabel(Strings.T("预览 0 / ") + list.Count);
             await Task.WhenAll(list.Select(async item =>
             {
                 if (!loadedThumbs.ContainsKey(item) && !String.IsNullOrEmpty(item.Image))
@@ -107,16 +107,16 @@ public partial class App
                 }
 
                 token.ThrowIfCancellationRequested();
-                WarmLabel("预览 " + (++done) + " / " + list.Count);
+                WarmLabel(Strings.T("预览 ") + (++done) + " / " + list.Count);
             }));
             token.ThrowIfCancellationRequested();
             int ready = list.Count(w => loadedThumbs.ContainsKey(w));
-            WarmLabel(ready == list.Count ? "已就绪 · " + ready + " 张" : "列表就绪 · " + ready + " 图");
+            WarmLabel(ready == list.Count ? Strings.T("已就绪 · ") + ready + Strings.T(" 张") : Strings.T("列表就绪 · ") + ready + Strings.T(" 图"));
         }
         catch (Exception)
         {
             if (!token.IsCancellationRequested)
-                WarmLabel("翻页时重试");
+                WarmLabel(Strings.T("翻页时重试"));
         }
         finally
         {
