@@ -120,7 +120,7 @@ public partial class App
             dialog.Owner = win;
         foreach (Type type in new[]
         {
-            typeof(Button), typeof(ComboBox), typeof(ComboBoxItem), typeof(CheckBox), typeof(TextBox),
+            typeof(Button), typeof(Slider), typeof(ComboBox), typeof(ComboBoxItem), typeof(CheckBox), typeof(TextBox),
             typeof(System.Windows.Controls.Primitives.ScrollBar)
         }
 

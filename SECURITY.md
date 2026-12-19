@@ -6,6 +6,12 @@
 
 If the repository's **Security** tab offers **Report a vulnerability**, use that private channel. If unavailable, open a public issue requesting a private contact method only. Keep vulnerability details, reproduction files and affected users' information out of public posts.
 
+[v1.0 数据流、测试和限制 · Data flows, testing and limitations](docs/review.md)
+
+便携模式的 `bin/Data` 和任何模式下的 `recovery` 子目录均包含私人数据。不要随程序一起分享。外部语言包可以改变界面文字，只安装来源可信的文件。
+
+Keep portable `bin/Data` and every `recovery` folder private. Never bundle them with the program. Translation packs can change interface text. Install only trusted files.
+
 ## 报告内容 · What to include
 
 私下说明受影响的版本或提交、Windows 版本、触发条件、实际影响及使用模拟数据的最少复现步骤。如已知规避方法，也请说明。

@@ -14,6 +14,12 @@ public partial class App
         if (Get<ComboBox>("ResourceFilter").SelectedItem.ToString() != Caption("不限资源", "All resources") ||
             Get<ComboBox>("VideoFilter").SelectedItem.ToString() != Caption("不限视频参数", "Any video settings"))
             throw new Exception("Filter language");
+        var remote = new Wall { Id = "123", Tags = new string[0], Info = "", Image = "local.png" };
+        if (!Workshop.ValidRemote(remote) || remote.Image != null || Workshop.PreviewHost("https://example.invalid/img") ||
+            !Workshop.PreviewHost("https://images.steamusercontent.com/ugc/demo")) throw new Exception("Preview source");
+        remote.Project = "project.json";
+        if (Workshop.ValidRemote(remote)) throw new Exception("Remote project");
+        CheckRecovery();
         CheckDiagnostics();
         CheckPortable();
         CheckMaintenance();
@@ -171,6 +177,7 @@ public partial class App
         Get<ComboBox>("Resolution").SelectedIndex = 4;
         foreach (var size in new[]
         {
+            new Size(840, 560),
             new Size(940, 580),
             new Size(1260, 780),
             new Size(1440, 855)
@@ -186,8 +193,20 @@ public partial class App
                 FitCards();
             }
 
+            if (Get<TextBox>("Query").ActualWidth < 135 || Get<WrapPanel>("Cards").ActualWidth < 280)
+                throw new Exception("Insufficient workspace at " + size);
             var shot = new System.Windows.Media.Imaging.RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
             shot.Render(panel);
+            if (size.Width == 940)
+            {
+                foreach (double factor in new[] { 1.25, 1.5, 2.0 })
+                {
+                    var scaled = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(size.Width * factor), (int)(size.Height * factor), 96 * factor, 96 * factor, PixelFormats.Pbgra32);
+                    scaled.Render(panel);
+                    if (scaled.PixelWidth != (int)(size.Width * factor) || scaled.PixelHeight != (int)(size.Height * factor))
+                        throw new Exception("DPI rendering");
+                }
+            }
             var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
             encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(shot));
             using (var file = File.Create("bin/ui-" + size.Width + ".png"))

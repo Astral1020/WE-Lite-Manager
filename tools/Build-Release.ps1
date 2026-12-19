@@ -58,6 +58,7 @@ try {
         }
     }
 
+    Invoke-ManagerTest @('--ci', '--spanish', '--layout')
     $files = @(
         'assets/logo.png','assets/WE-Lite.ico','LICENSE','README.md','README.en.md',
         'CHANGELOG.md','SECURITY.md','TROUBLESHOOTING.md','languages/README.md',

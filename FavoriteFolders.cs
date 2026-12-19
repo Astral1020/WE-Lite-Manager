@@ -110,6 +110,7 @@ public partial class App
         }
         folders = next;
         stars = favorites;
+        BackupFavorites();
     }
 
     void SetMembership(Wall w, FolderMap next, IEnumerable<string> membership, bool keep)

@@ -58,7 +58,7 @@ public partial class App
             "WindowsBuild=" + NumericSetting(machine + @"Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber"),
             "FrameworkRelease=" + NumericSetting(machine + @"Microsoft\NET Framework Setup\NDP\v4\Full", "Release"),
             "Process=" + (Environment.Is64BitProcess ? "x64" : "x86"),
-            "Language=" + (Strings.English ? "en" : "zh"),
+            "Language=" + (Languages.Index > 1 ? "pack" : Strings.English ? "en" : "zh"),
             "Theme=" + (Appearance.Theme == "light" ? "light" : Appearance.Theme == "system" ? "system" : "dark"),
             "Scale=" + scale,
             "TargetPixels=" + (screen == null || screen.Width == 0 ? "unknown" : screen.Width + "x" + screen.Height),

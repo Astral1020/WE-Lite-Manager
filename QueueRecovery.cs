@@ -26,6 +26,7 @@ public partial class App
                 new QueueEntry { Id = j.Item.Id, Title = ShortTitle(j.Item), Bytes = j.Item.Bytes,
                     Update = j.Update, Failed = j.State == Stage.Failed }).ToList();
             SaveFolderJson(queueFile, rows);
+            BackupQueue(rows);
             queueWarning = false;
         }
         catch (Exception ex)

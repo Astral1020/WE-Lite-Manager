@@ -11,6 +11,7 @@ internal static class Strings
 
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>
     {
+        { "搜索或粘贴 ID  ·  Ctrl+F", "Search or paste ID  ·  Ctrl+F" },
         { "存储管理", "Storage" },
         { "备份并更新", "Update" },
         { "回滚", "Roll back" },

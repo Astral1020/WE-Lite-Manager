@@ -137,6 +137,7 @@ public partial class App
     {
         if (browseLocked || browsePath == null) return;
         SaveFolderJson(browsePath, browse);
+        BackupBrowse();
     }
 
     BrowseData ReadBrowse(string path)

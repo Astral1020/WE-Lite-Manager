@@ -10,6 +10,19 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 > Online browsing contacts the Workshop. Review the [license and platform terms](#license-and-platform-terms) before running it.
 
+[Illustrated guide](docs/en/guide.md) · [Watch demo](docs/en/demo.gif) · [Data and release review](docs/review.md) · [Troubleshooting](TROUBLESHOOTING.md)
+
+![WE Lite Manager · 1.0](docs/en/main.png)
+
+## v1.0.0
+
+- Responsive navigation, card slider, empty states and keyboard controls. Use Ctrl+F, Ctrl+1/2/3, arrow keys, Enter and Ctrl+wheel.
+- Local recovery snapshots cover favorites and groups, presets, blocks and pending jobs. Recovery asks first and preserves damaged originals. Browse snapshots exclude visits and the last search.
+- Added a per-monitor DPI manifest, stricter remote preview checks and illustrated bilingual guides with an original demo. Windows 10 and mixed-DPI hardware remain unverified.
+
+<details>
+<summary>Earlier features</summary>
+
 ## v0.9.0
 
 - Opt into a daily startup check for GitHub releases in Settings. Disabled by default and skipped offline. A notice links to the release page without installing anything.
@@ -40,6 +53,8 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 - Create, rename and remove folders in Favorites. Use Manage folders on a Workshop or imported item to file it in multiple folders. Removing a folder keeps favorites and files. Membership stays local in favorite-folders.json.
 - Choose Check for updates in the local library. After confirmation, only numeric IDs of all imported items are sent to Steam. The comparison uses the local project.json modification time, so copies and edits can affect results. Unavailable items show as unknown. Review the Workshop page manually. No automatic replacement or downloads. Disabled offline.
+
+</details>
 
 ## Quick start
 
@@ -92,7 +107,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.9.0/SteamBootstrap.cs) for v0.9.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v1.0.0/SteamBootstrap.cs) for v1.0.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

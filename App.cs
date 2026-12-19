@@ -104,7 +104,7 @@ public partial class App
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
         ServicePointManager.DnsRefreshTimeout = 15000;
         ServicePointManager.DefaultConnectionLimit = 8;
-        bool test = args.Contains("--test") || args.Contains("--check-search") || args.Contains("--layout") || args.Contains("--fit") || args.Contains("--paging");
+        bool test = args.Contains("--showcase") || args.Contains("--test") || args.Contains("--check-search") || args.Contains("--layout") || args.Contains("--fit") || args.Contains("--paging");
         try
         {
             var app = new Application();
@@ -113,16 +113,23 @@ public partial class App
             if (ci)
             {
                 if (!testing || args.Contains("--live") || args.Contains("--test")) return 2;
-                Workshop.Data = Path.GetFullPath("bin/ci-data");
-                Workshop.Root = Path.GetFullPath("bin/ci-root");
+                var fixture = Path.GetFullPath(Path.Combine("bin", "test-" + Guid.NewGuid().ToString("N").Substring(0, 10)));
+                if (Directory.Exists(fixture)) return 2;
+                Workshop.Data = Path.Combine(fixture, "data");
+                Workshop.Root = Path.Combine(fixture, "root");
                 Workshop.Cmd = Path.Combine(Workshop.Data, "SteamCMD", "steamcmd.exe");
                 Directory.CreateDirectory(Workshop.Data);
                 Demo(Path.Combine(Workshop.Root, "projects", "defaultprojects"), "901", 128);
             }
             if (!testing) Portable.Prepare();
             var ui = new App();
-            Languages.Load(testing);
+            Languages.Load(testing && !args.Contains("--spanish"));
             Appearance.Read(testing, args);
+            if (testing && args.Contains("--spanish"))
+            {
+                Languages.Select("es");
+                if (Strings.T("搜索") != "Buscar") throw new InvalidDataException("Spanish language pack unavailable");
+            }
             Palette.Apply(Appearance.Theme, true);
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
                 ui.win = (Window)XamlReader.Load(stream);
@@ -133,7 +140,8 @@ public partial class App
             if (test)
             {
                 ui.Init(true);
-                if (args.Contains("--fit"))
+                if (args.Contains("--showcase")) ui.Showcase(Strings.English);
+                else if (args.Contains("--fit"))
                     ui.CheckFit();
                 else if (args.Contains("--layout"))
                     ui.LayoutTest();
@@ -168,6 +176,7 @@ public partial class App
     void Init(bool test)
     {
         InitAppearance(test);
+        InitWorkspace();
         InitCenters(test);
         InitPreferences();
         InitPortable(test);
@@ -258,12 +267,13 @@ public partial class App
         };
         Choices("Resolution", "所有分辨率;1920 x 1080;2560 x 1440;3840 x 2160;Ultrawide 3440 x 1440;Dual 3840 x 1080;Portrait 1080 x 1920;Dynamic resolution");
         Choices("Genre", "全部题材;风景 | Landscape;自然 | Nature;动漫 | Anime;游戏 | Game;科技 | Technology;抽象 | Abstract;科幻 | Sci-Fi;赛博朋克 | Cyberpunk;像素 | Pixel art;放松 | Relaxing;奇幻 | Fantasy;音乐 | Music;动物 | Animal;车辆 | Vehicle;复古 | Retro");
+        if (!test) InitRecovery();
         if (!test && File.Exists(favoriteFile))
         {
             try
             {
                 stars = new JavaScriptSerializer { MaxJsonLength = 12000000 }.Deserialize<List<Wall>>(File.ReadAllText(favoriteFile));
-                if (stars == null || stars.Any(w => w == null || !Workshop.Valid(w.Id) || w.Tags == null || w.Info == null))
+                if (stars == null || stars.Any(w => !Workshop.ValidRemote(w)))
                     throw new InvalidDataException("favorites.json");
             }
             catch (Exception ex)
@@ -534,6 +544,7 @@ public partial class App
                 Card(w, version);
         }
 
+        EmptyState();
         RankPage();
         page = requested;
         ScanProgress(data, page);
@@ -593,6 +604,7 @@ public partial class App
             Get<Border>("WorkshopPanel").Visibility = Visible(mode == "Online");
             Get<Border>("FolderPane").Visibility = Visible(mode == "Saved");
             Get<TextBox>("Query").ToolTip = mode == "Offline" ? Strings.T("按名称、标签或作品 ID 搜索本机壁纸") : Strings.T("输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载");
+            T("Empty").Visibility = Visibility.Collapsed;
             B("Next").IsEnabled = B("Prev").IsEnabled = false;
             Status(Strings.T("正在读取壁纸…"));
             Select(null, null);
@@ -667,6 +679,7 @@ public partial class App
         {
             if (version == epoch)
             {
+                EmptyState();
                 Status(Strings.T("读取失败 · ") + ex.GetBaseException().Message);
                 T("Page").Text = Strings.T("请重新搜索");
             }
@@ -711,6 +724,7 @@ public partial class App
         B("Next").IsEnabled = page < pages;
         foreach (var w in items)
             Card(w, version);
+        EmptyState();
         RankPage();
         UpdateMarks();
         BeginWarm();
@@ -795,10 +809,12 @@ public partial class App
             Cursor = System.Windows.Input.Cursors.Hand
         };
         tile.Tag = w;
+        WireCard(tile, w);
         WireGallery(w, tile, image);
         tile.MouseLeftButtonUp += delegate
         {
             RememberVisit(w);
+            tile.Focus();
             Select(w, tile);
         };
         Get<WrapPanel>("Cards").Children.Add(tile);

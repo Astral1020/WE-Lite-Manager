@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WE Lite Manager   /   壁纸管理器" Background="{DynamicResource Ink10151E}" Foreground="{DynamicResource InkEDF2FB}" FontFamily="Microsoft YaHei UI" FontSize="13" Width="1260" Height="810" MinWidth="940" MinHeight="620" UseLayoutRounding="True" SnapsToDevicePixels="True" WindowStartupLocation="CenterScreen">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WE Lite Manager   /   壁纸管理器" Background="{DynamicResource Ink10151E}" Foreground="{DynamicResource InkEDF2FB}" FontFamily="Microsoft YaHei UI" FontSize="13" Width="1260" Height="810" MinWidth="840" MinHeight="600" UseLayoutRounding="True" SnapsToDevicePixels="True" WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <Style TargetType="Button">
       <Setter Property="Background" Value="{DynamicResource Ink283345}" />
@@ -186,6 +186,35 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="Slider">
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Grid Background="Transparent">
+              <Border Height="4" CornerRadius="2" Background="{DynamicResource Ink354459}" />
+              <Track x:Name="PART_Track" VerticalAlignment="Center">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="Slider.DecreaseLarge">
+                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"><Border Height="4" CornerRadius="2" Background="{DynamicResource Ink69DCCF}"/></Border></ControlTemplate></RepeatButton.Template>
+                  </RepeatButton>
+                </Track.DecreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb Width="15" Height="15">
+                    <Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{DynamicResource Ink69DCCF}" StrokeThickness="2" Stroke="{DynamicResource Ink18202D}" /></ControlTemplate></Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Command="Slider.IncreaseLarge">
+                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate></RepeatButton.Template>
+                  </RepeatButton>
+                </Track.IncreaseRepeatButton>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="hint" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Ink9CAFC7}" />
       <Setter Property="Margin" Value="0,6,0,3" />
@@ -194,6 +223,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{DynamicResource Ink18202D}" Padding="18,12">
       <DockPanel>
+        <DockPanel Name="Nav" DockPanel.Dock="Left" LastChildFill="False">
         <Image Name="Brand" Width="36" Height="36" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="HighQuality" />
         <TextBlock VerticalAlignment="Center" FontSize="19" FontWeight="Bold" Margin="0,0,11,0">
           <Run Foreground="{DynamicResource Ink57DECB}">WE</Run> Lite</TextBlock>
@@ -204,8 +234,12 @@
         <Button Name="EngineCenter" Padding="10,8" Content="WE 设置" />
         <Button Name="Lists" Padding="9,8" Content="壁纸清单" />
         <Button Name="Preferences" Padding="9,8" Content="设置" />
+        </DockPanel>
         <Button DockPanel.Dock="Right" Name="Search" Background="{DynamicResource Ink286E86}" Content="搜索" />
+        <Grid>
         <TextBox Name="Query" Margin="10,3,4,3" ToolTip="输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载" />
+        <TextBlock Name="QueryPrompt" Margin="20,0,12,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource Ink9CAFC7}" IsHitTestVisible="False" Text="搜索或粘贴 ID  ·  Ctrl+F" />
+        </Grid>
       </DockPanel>
     </Border>
     <Border DockPanel.Dock="Bottom" Padding="16,5" Background="{DynamicResource Ink19212F}">
@@ -298,7 +332,7 @@
         </ScrollViewer>
       </DockPanel>
     </Border>
-    <Border DockPanel.Dock="Right" Width="286" Background="{DynamicResource Ink18202D}" Padding="16,12,4,12">
+    <Border Name="Inspector" DockPanel.Dock="Right" Width="286" Background="{DynamicResource Ink18202D}" Padding="16,12,4,12">
       <ScrollViewer Name="DetailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,10,0">
           <TextBlock Text="作品详情" FontSize="16" FontWeight="Bold" Margin="0,2,0,12" />
@@ -369,9 +403,12 @@
           <TextBlock Name="Tip" Foreground="{DynamicResource Ink9CAFC7}" FontSize="11" TextWrapping="Wrap" Text="按铺满效果估算 · 每页 30 张" />
         </StackPanel>
       </DockPanel>
+      <Grid>
       <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
         <WrapPanel Name="Cards" />
       </ScrollViewer>
+      <TextBlock Name="Empty" Visibility="Collapsed" HorizontalAlignment="Center" TextAlignment="Center" VerticalAlignment="Center" Margin="18" TextWrapping="Wrap" Foreground="{DynamicResource Ink9CAFC7}" />
+      </Grid>
     </DockPanel>
   </DockPanel>
 </Window>

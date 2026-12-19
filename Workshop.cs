@@ -69,6 +69,8 @@ public static class Workshop
     {
         var handler = new HttpClientHandler
         {
+            AllowAutoRedirect = false,
+            UseCookies = false,
             AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
         };
         if (proxy != "")
@@ -85,7 +87,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.9");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/1.0");
         return client;
     }
 
@@ -151,10 +153,10 @@ public static class Workshop
         try
         {
             if (File.Exists(CacheFile))
-                return new JavaScriptSerializer
-                {
-                    MaxJsonLength = 12000000
-                }.Deserialize<List<Wall>>(File.ReadAllText(CacheFile));
+            {
+                var rows = new JavaScriptSerializer { MaxJsonLength = 12000000 }.Deserialize<List<Wall>>(File.ReadAllText(CacheFile));
+                if (rows != null) return rows.Where(ValidRemote).ToList();
+            }
         }
         catch (Exception)
         {
@@ -197,6 +199,21 @@ public static class Workshop
     public static bool Valid(string id)
     {
         return id != null && Regex.IsMatch(id, @"\A[1-9][0-9]{0,18}\z");
+    }
+
+    internal static bool PreviewHost(string address)
+    {
+        Uri uri;
+        return Uri.TryCreate(address, UriKind.Absolute, out uri) && uri.Scheme == "https" && uri.IsDefaultPort &&
+            uri.UserInfo.Length == 0 && (uri.Host.EndsWith(".steamusercontent.com", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.EndsWith(".steamstatic.com", StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal static bool ValidRemote(Wall item)
+    {
+        if (item == null || !Valid(item.Id) || item.Tags == null || item.Info == null || item.Project != null) return false;
+        if (!PreviewHost(item.Image)) item.Image = null;
+        return true;
     }
 
     public static bool Has(string id)
@@ -254,7 +271,7 @@ public static class Workshop
                 list.Add(new Wall { Id = id, AuthorId = Valid(creator) ? creator : null, Stars = rating, Image = S(m, "preview_url"), Title = S(m, "title"), Description = S(m, "short_description"), Tags = tags, Bytes = size, Info = String.Format("{0:0.#} MB   ·   {1}   {2}   ★ {3}", size / 1048576d, tags.FirstOrDefault(), res, S(m, "star_rating")) });
             }
 
-            return list;
+            return list.Where(ValidRemote).ToList();
         }
 
         throw new Exception(Strings.T("未识别到结果列表，请在网页核对筛选条件。"));
@@ -274,7 +291,9 @@ public static class Workshop
         if (String.IsNullOrWhiteSpace(name) || name.Contains(":") || Path.IsPathRooted(name))
             return null;
         var path = Path.GetFullPath(Path.Combine(root, name));
-        return path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && File.Exists(path) ? path : null;
+        if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
+        LocalStore.CheckPath(Path.GetDirectoryName(path));
+        return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0 ? path : null;
     }
 
     // 仅读取 v25 包索引中的场景元数据，不解包资源。
@@ -336,6 +355,9 @@ public static class Workshop
     public static Wall Local(string dir)
     {
         var path = Path.Combine(dir, "project.json");
+        LocalStore.CheckPath(dir);
+        var project = new FileInfo(path);
+        if ((project.Attributes & FileAttributes.ReparsePoint) != 0 || project.Length > 12000000) throw new InvalidDataException();
         var m = Parse(File.ReadAllText(path));
         string type = S(m, "type").ToLowerInvariant();
         if (type == "" && S(m, "file").EndsWith(".json", StringComparison.OrdinalIgnoreCase))
@@ -452,7 +474,21 @@ public static class Workshop
         {
             CheckTree(source, stage);
             Local(stage);
-            Directory.Move(stage, dest);
+            // A scanner can briefly hold a newly copied directory. Never retry a collision.
+            for (int attempt = 0; ; attempt++)
+            {
+                try { Directory.Move(stage, dest); break; }
+                catch (IOException e)
+                {
+                    int code = e.HResult & 65535;
+                    if (attempt >= 3 || (code != 5 && code != 32) || !Directory.Exists(stage) ||
+                        File.Exists(dest) || Directory.Exists(dest)) throw;
+                    System.Threading.Thread.Sleep(80 << attempt);
+                    LocalStore.CheckPath(stage);
+                    LocalStore.CheckPath(Backup);
+                    ValidateTree(stage);
+                }
+            }
         }
         finally
         {
@@ -468,11 +504,19 @@ public static class Workshop
         byte[] bytes;
         bool fetched = false;
         if (Path.IsPathRooted(url))
-            bytes = await Task.Run(() => File.ReadAllBytes(url));
+        {
+            if (url.StartsWith(@"\\") || !File.Exists(url)) return null;
+            bytes = await Task.Run(() => {
+                LocalStore.CheckPath(Path.GetDirectoryName(url));
+                var file = new FileInfo(url);
+                if (file.Length > 32 * 1024 * 1024 || (file.Attributes & FileAttributes.ReparsePoint) != 0) return null;
+                return File.ReadAllBytes(url);
+            }, token).ConfigureAwait(false);
+            if (bytes == null) return null;
+        }
         else
         {
-            Uri uri = new Uri(url);
-            if (uri.Scheme != "https" || !(uri.Host.EndsWith(".steamusercontent.com") || uri.Host.EndsWith(".steamstatic.com")))
+            if (!PreviewHost(url))
                 return null;
             bytes = await Task.Run(() => StorageThumb.Read(url), token).ConfigureAwait(false);
             if (bytes == null)

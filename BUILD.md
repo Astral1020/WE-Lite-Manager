@@ -14,6 +14,10 @@
 
 脚本输出 `bin/ci-<随机标识>/release`，包含 ZIP 和 `SHA256SUMS.txt`。打包白名单涵盖程序、文档、图标、语言和合成样本。可选的 `docs/` 下会加入已跟踪的 Markdown、PNG、GIF 和 WebP，请预先检查截图是否脱敏。脚本逐文件核对解压结果。旧框架编译器和 ZIP 时间戳可能导致相同源码两次构建的哈希不同，请核验实际发布的文件。
 
+额外运行西班牙语示例的界面布局检查。布局测试用 125%、150% 和 200% 离屏渲染验证绘制路径。实际混合缩放、多屏热插拔和不同系统仍需在设备上测试。
+
+The sample Spanish pack has an additional layout check. Off-screen rendering at 125%, 150% and 200% exercises the drawing path. Mixed-DPI devices, hot-plugging and different Windows versions still require hardware tests.
+
 ## GitHub Actions
 
 仓库提供工作流模板 `tools/windows.yml`。拥有 workflow 写入权限的维护者将它放在 `.github/workflows/windows.yml` 并提交后，以下触发器才生效。本地打包脚本可独立运行。

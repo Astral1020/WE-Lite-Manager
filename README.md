@@ -8,6 +8,19 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 
 > 在线浏览会访问工坊，使用前请阅读[许可与平台条款](#许可与平台条款)。
 
+[图解入门](docs/zh/guide.md) · [操作演示](docs/zh/demo.gif) · [数据与发布检查](docs/review.md) · [排障指南](TROUBLESHOOTING.md)
+
+![WE Lite Manager · 1.0](docs/zh/main.png)
+
+## v1.0.0
+
+- 窄窗口自动换行，调整了卡片滑块、空列表提示和键盘导航。支持 Ctrl+F、Ctrl+1/2/3、方向键、Enter 和 Ctrl+滚轮。
+- 收藏及分组、筛选预设与屏蔽规则、未完成队列有本地恢复快照。发现损坏会先询问，确认后保留受损原件。浏览快照不保存最近访问和上次搜索。
+- 新增按显示器 DPI 声明、远程预览来源限制、双语图解和原创演示。Windows 10 与混合 DPI 实机仍需验证。
+
+<details>
+<summary>旧版功能速览</summary>
+
 ## v0.9.0
 
 - 在「设置」中可开启每天首次启动检查 GitHub 正式版。默认关闭，离线跳过。新版本提示仅打开项目发布页，不下载或运行程序。
@@ -38,6 +51,8 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 
 - 在「本地收藏」新建、重命名或删除收藏夹。选中工坊或已导入作品后，点「管理收藏夹」可同时加入多个分组。删除分组会保留收藏和文件。分组保存在本机的 favorite-folders.json。
 - 在「本机壁纸」点「检查壁纸更新」。确认后仅提交所有已导入作品的数字 ID 到 Steam，按工坊更新时间和本机 project.json 修改时间估算，复制或编辑文件会影响结果。无法查询的项目标为未知。可打开原作页面核对，不会自动下载或替换。离线模式禁用此查询。
+
+</details>
 
 ## 快速开始
 
@@ -90,7 +105,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.9.0 的 [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.9.0/SteamBootstrap.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
+Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v1.0.0 的 [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v1.0.0/SteamBootstrap.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

@@ -1,5 +1,15 @@
 # 版本记录 · Changelog
 
+## [v1.0.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v1.0.0) · 2026-12-19
+
+- 窄窗口自动换行，调整了卡片滑块、空列表提示和键盘导航。支持 Ctrl+F、Ctrl+1/2/3、方向键、Enter 和 Ctrl+滚轮。
+- 收藏及分组、筛选预设与屏蔽规则、未完成队列有本地恢复快照。发现损坏会先询问，确认后保留受损原件。浏览快照不保存最近访问和上次搜索。
+- 新增按显示器 DPI 声明、远程预览来源限制、双语图解和原创演示。Windows 10 与混合 DPI 实机仍需验证。
+
+- Responsive navigation, card slider, empty states and keyboard controls. Use Ctrl+F, Ctrl+1/2/3, arrow keys, Enter and Ctrl+wheel.
+- Local recovery snapshots cover favorites and groups, presets, blocks and pending jobs. Recovery asks first and preserves damaged originals. Browse snapshots exclude visits and the last search.
+- Added a per-monitor DPI manifest, stricter remote preview checks and illustrated bilingual guides with an original demo. Windows 10 and mixed-DPI hardware remain unverified.
+
 ## [v0.9.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.9.0) · 2026-12-19
 
 - 在「设置」中可开启每天首次启动检查 GitHub 正式版。默认关闭，离线跳过。新版本提示仅打开项目发布页，不下载或运行程序。
