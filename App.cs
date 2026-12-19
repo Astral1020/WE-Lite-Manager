@@ -1,0 +1,890 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Diagnostics;
+using System.Reflection;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Web.Script.Serialization;
+
+public partial class App
+{
+    Window win;
+    T Get<T>(string key)
+        where T : class
+    {
+        return (T)win.FindName(key);
+    }
+
+    Button B(string key)
+    {
+        return Get<Button>(key);
+    }
+
+    TextBlock T(string key)
+    {
+        return Get<TextBlock>(key);
+    }
+
+    string Text(string key)
+    {
+        return Get<TextBox>(key).Text.Trim();
+    }
+
+    bool On(string key)
+    {
+        return Get<CheckBox>(key).IsChecked == true;
+    }
+
+    int Index(string key)
+    {
+        return Get<ComboBox>(key).SelectedIndex;
+    }
+
+    string Pick(string key)
+    {
+        return Index(key) <= 0 ? "" : Get<ComboBox>(key).Text.Split('|').Last().Trim();
+    }
+
+    void Choices(string key, string items)
+    {
+        var c = Get<ComboBox>(key);
+        c.ItemsSource = items.Split(';');
+        c.SelectedIndex = 0;
+    }
+
+    void Status(string s)
+    {
+        T("Status").Text = s;
+    }
+
+    int page = 1, pages = 1, epoch;
+    string mode = "Online";
+    DisplaySize screen;
+    List<Wall> candidates;
+    WorkshopPages onlinePages;
+    CancellationTokenSource scanning;
+    int resumePage;
+    string sourceProblem;
+    int sourceSkipped;
+    Func<List<Wall>> offlineFallback;
+    Func<WorkshopPages, CancellationToken, Task> readSource = ReadSource;
+    bool suppressFit;
+    System.Windows.Threading.DispatcherTimer monitorTimer;
+    bool busy;
+    Wall selected;
+    Border active;
+    Dictionary<Wall, Image> pics = new Dictionary<Wall, Image>();
+    Dictionary<Wall, ImageSource> loadedThumbs = new Dictionary<Wall, ImageSource>();
+    List<Wall> stars = new List<Wall>();
+    string favoriteFile = Path.Combine(Workshop.Data, "favorites.json");
+    SemaphoreSlim slots = new SemaphoreSlim(5);
+    static SolidColorBrush ColorOf(string hex)
+    {
+        return (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
+    }
+
+    static void ShowError(Exception ex)
+    {
+        MessageBox.Show(ex.GetBaseException().Message, "WE Lite", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        ServicePointManager.DnsRefreshTimeout = 15000;
+        ServicePointManager.DefaultConnectionLimit = 8;
+        bool test = args.Contains("--test") || args.Contains("--check-search") || args.Contains("--layout") || args.Contains("--fit") || args.Contains("--paging");
+        try
+        {
+            var app = new Application();
+            var ui = new App();
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
+                ui.win = (Window)XamlReader.Load(stream);
+            if (args.Contains("--library"))
+                return ui.LibraryTest(app);
+            if (args.Contains("--paging"))
+                return ui.TestPaging(app, args.Contains("--live"));
+            if (test)
+            {
+                ui.Init(true);
+                if (args.Contains("--fit"))
+                    ui.CheckFit();
+                else if (args.Contains("--layout"))
+                    ui.LayoutTest();
+                else if (args.Contains("--check-search"))
+                    ui.CheckSearch();
+                else
+                    ui.Check();
+                return 0;
+            }
+
+            Directory.CreateDirectory(Workshop.Data);
+            ui.Init(false);
+            ui.win.Loaded += async delegate
+            {
+                ui.ReadDisplay();
+                await ui.Load(1);
+            };
+            app.Run(ui.win);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            if (test)
+                File.WriteAllText("test.log", e.ToString());
+            else
+                ShowError(e);
+            return 1;
+        }
+    }
+
+    void Init(bool test)
+    {
+        InitCenters(test);
+        InitLibrary();
+        if (!test)
+            ReadName();
+        B("Account").Click += delegate
+        {
+            BuildLoginDialog(false).ShowDialog();
+        };
+        Get<CheckBox>("Prefetch").Checked += delegate
+        {
+            BeginWarm();
+        };
+        Get<CheckBox>("Prefetch").Unchecked += delegate
+        {
+            StopWarm();
+        };
+        win.Closed += delegate
+        {
+            CancelScan();
+        };
+        ReadDisplay();
+        Choices("FitFilter", "全部适配程度;适合我的屏幕;仅完美适配;16:10;16:9;21:9 超宽屏;32:9 超宽屏;9:16 竖屏;动态分辨率;4K 及以上;2K 及以上;1080p 及以上");
+        Get<ComboBox>("FitFilter").SelectionChanged += delegate
+        {
+            if (!suppressFit)
+                Refilter();
+        };
+        B("PauseScan").Click += async delegate
+        {
+            if (scanning != null)
+            {
+                scanning.Cancel();
+                return;
+            }
+
+            if (onlinePages != null)
+                await FillPage(resumePage);
+        };
+        if (!test)
+        {
+            monitorTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+            monitorTimer.Tick += delegate
+            {
+                if (win.WindowState != WindowState.Minimized)
+                    ReadDisplay();
+            };
+            monitorTimer.Start();
+            win.Closed += delegate
+            {
+                monitorTimer.Stop();
+            };
+            var area = SystemParameters.WorkArea;
+            win.MinWidth = Math.Min(win.MinWidth, area.Width);
+            win.MinHeight = Math.Min(win.MinHeight, area.Height);
+            win.Width = Math.Min(win.Width, area.Width - 16);
+            win.Height = Math.Min(win.Height, area.Height - 16);
+        }
+
+        Get<WrapPanel>("Cards").SizeChanged += delegate
+        {
+            FitCards();
+        };
+        Choices("Sort", "本周热门;最新发布;最近更新;订阅最多;评分最高");
+        Choices("Kind", "全部类型;场景 | Scene;视频 | Video;网页 | Web");
+        Choices("Age", "全部公开分级;所有人 | Everyone;有争议 | Questionable;成人 | Mature");
+        B("Retry").Click += async delegate
+        {
+            Get<CheckBox>("OnlyCache").IsChecked = false;
+            await Load(1);
+        };
+        Choices("Resolution", "所有分辨率;1920 x 1080;2560 x 1440;3840 x 2160;Ultrawide 3440 x 1440;Dual 3840 x 1080;Portrait 1080 x 1920;Dynamic resolution");
+        Choices("Genre", "全部题材;风景 | Landscape;自然 | Nature;动漫 | Anime;游戏 | Game;科技 | Technology;抽象 | Abstract;科幻 | Sci-Fi;赛博朋克 | Cyberpunk;像素 | Pixel art;放松 | Relaxing;奇幻 | Fantasy;音乐 | Music;动物 | Animal;车辆 | Vehicle;复古 | Retro");
+        if (!test && File.Exists(favoriteFile))
+            stars = new JavaScriptSerializer().Deserialize<List<Wall>>(File.ReadAllText(favoriteFile));
+        foreach (var key in new[]
+        {
+            "Online",
+            "Offline",
+            "Saved"
+        }
+
+        )
+            B(key).Click += async delegate
+            {
+                mode = key;
+                Get<TextBox>("Query").Clear();
+                await Load(1);
+            };
+        B("Filter").Click += async delegate
+        {
+            await Load(1);
+        };
+        B("Reset").Click += async delegate
+        {
+            suppressFit = true;
+            Get<ComboBox>("FitFilter").SelectedIndex = 0;
+            suppressFit = false;
+            foreach (var c in Get<StackPanel>("Filters").Children)
+            {
+                if (c is ComboBox)
+                    ((ComboBox)c).SelectedIndex = 0;
+                if (c is TextBox)
+                    ((TextBox)c).Clear();
+                if (c is CheckBox)
+                    ((CheckBox)c).IsChecked = false;
+            }
+
+            Get<TextBox>("Query").Clear();
+            await Load(1);
+        };
+        B("Next").Click += async delegate
+        {
+            await Navigate(page + 1);
+        };
+        B("Prev").Click += async delegate
+        {
+            await Navigate(page - 1);
+        };
+        B("Search").Click += async delegate
+        {
+            await Search();
+        };
+        Get<TextBox>("Query").KeyDown += async (s, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                await Search();
+        };
+        B("Action").Click += async delegate
+        {
+            var item = selected;
+            if (item == null)
+                return;
+            if (item.Local != null && (item.Local.Trash || item.Local.IsCache))
+            {
+                await Manage(new[] { item }, false, !item.Local.Trash);
+                return;
+            }
+
+            if (item.Project != null || Workshop.Has(item.Id))
+                Apply(item);
+            else
+                await Download(item.Id, item.Title);
+        };
+        B("Fav").Click += async delegate
+        {
+            try
+            {
+                if (stars.RemoveAll(x => x.Id == selected.Id) == 0)
+                    stars.Add(selected);
+                File.WriteAllText(favoriteFile, new JavaScriptSerializer().Serialize(stars));
+                if (mode == "Saved")
+                    await Load(1);
+                else
+                    Select(selected, active);
+            }
+            catch (Exception e)
+            {
+                ShowError(e);
+            }
+        };
+        B("Open").Click += delegate
+        {
+            try
+            {
+                if (selected != null && Workshop.Valid(selected.Id))
+                    Process.Start(selected.Link);
+            }
+            catch (Exception e)
+            {
+                ShowError(e);
+            }
+        };
+        B("Folder").Click += delegate
+        {
+            try
+            {
+                string folder = selected != null && selected.Local != null ? selected.Local.Dir : Workshop.Backup;
+                if (!Directory.Exists(folder))
+                    throw new IOException("目录已变化，请重新扫描。");
+                Process.Start("explorer.exe", "\"" + folder + "\"");
+            }
+            catch (Exception e)
+            {
+                ShowError(e);
+            }
+        };
+        win.Closing += (s, e) =>
+        {
+            if (busy || editing)
+            {
+                e.Cancel = true;
+                Status("请先等待当前操作结束。");
+            }
+        };
+        Select(null, null);
+    }
+
+    async Task Search()
+    {
+        string q = Text("Query");
+        if (mode == "Offline")
+        {
+            if (localRows != null)
+                FilterLocal(1);
+            return;
+        }
+
+        var m = Regex.Match(q, @"^https?://steamcommunity\.com/(?:sharedfiles|workshop)/filedetails/\?(?:[^#]*&)?id=([0-9]+)(?:[&#].*)?$");
+        if (m.Success || Regex.IsMatch(q, @"^\d{8,19}$"))
+        {
+            string id = m.Success ? m.Groups[1].Value : q;
+            if (Workshop.Has(id))
+            {
+                suppressFit = true;
+                Get<ComboBox>("FitFilter").SelectedIndex = 0;
+                suppressFit = false;
+                Get<ComboBox>("LocalSource").SelectedIndex = 0;
+                Get<ComboBox>("LocalType").SelectedIndex = 0;
+                mode = "Offline";
+                Get<TextBox>("Query").Text = id;
+                await Load(1);
+            }
+            else
+                await Download(id, "工坊作品 " + id);
+        }
+        else
+            await Load(1);
+    }
+
+    async Task Navigate(int requested)
+    {
+        if (onlinePages != null)
+            await FillPage(requested);
+        else if (candidates != null)
+            ShowResults(requested);
+    }
+
+    async void Refilter()
+    {
+        if (onlinePages != null)
+        {
+            onlinePages.Refit(screen, Get<ComboBox>("FitFilter").SelectedItem as string);
+            await FillPage(1);
+        }
+        else if (candidates != null)
+            ShowResults(1);
+    }
+
+    void CancelScan()
+    {
+        StopWarm();
+        if (scanning != null)
+            scanning.Cancel();
+        scanning = null;
+        B("PauseScan").Visibility = Visibility.Collapsed;
+    }
+
+    void ScanProgress(WorkshopPages data, int requested)
+    {
+        int found = Math.Min(30, Math.Max(0, data.Count - (requested - 1) * 30));
+        T("Page").Text = "第 " + requested + " 页   ·   " + found + " / 30 张";
+        T("Tip").Text = "已查工坊 " + data.Scanned + " 页   ·   共匹配 " + data.Count + " 张";
+    }
+
+    static async Task ReadSource(WorkshopPages data, CancellationToken token)
+    {
+        if (data.Scanned > 0)
+            await Task.Delay(480, token);
+        string html = await Workshop.Fetch(data.NextUrl, token);
+        token.ThrowIfCancellationRequested();
+        int total = 0;
+        int expected = data.Scanned + 1;
+        var fresh = await Task.Run(() => Workshop.Read(html, out total, expected), token);
+        token.ThrowIfCancellationRequested();
+        data.Append(fresh, total);
+        await Task.Run(() =>
+        {
+            lock (cacheLock)
+                Workshop.Remember(fresh);
+        });
+    }
+
+    async Task FillPage(int requested)
+    {
+        CancelScan();
+        var data = onlinePages;
+        var run = scanning = new CancellationTokenSource();
+        int version = ++epoch;
+        string failure = null;
+        try
+        {
+            B("Prev").IsEnabled = B("Next").IsEnabled = false;
+            B("PauseScan").Content = "暂停";
+            B("PauseScan").Visibility = data.NeedsMore(requested) ? Visibility.Visible : Visibility.Collapsed;
+            Select(null, null);
+            Get<WrapPanel>("Cards").Children.Clear();
+            pics.Clear();
+            Get<ScrollViewer>("Scroll").ScrollToTop();
+            while (true)
+            {
+                ScanProgress(data, requested);
+                foreach (var w in data.Slice(requested).Skip(pics.Count))
+                    Card(w, version);
+                if (!data.NeedsMore(requested))
+                    break;
+                Status("正在读取工坊第 " + (data.Scanned + 1) + " 页，匹配满 30 张后自动停止。");
+                await readSource(data, run.Token);
+                run.Token.ThrowIfCancellationRequested();
+            }
+        }
+        catch (Exception e)
+        {
+            failure = run.IsCancellationRequested ? "已暂停" : Workshop.Explain(e);
+        }
+        finally
+        {
+            if (scanning == run)
+                scanning = null;
+            run.Dispose();
+        }
+
+        if (version != epoch || data != onlinePages)
+            return;
+        bool paused = failure != null;
+        resumePage = requested;
+        B("PauseScan").Visibility = paused ? Visibility.Visible : Visibility.Collapsed;
+        B("PauseScan").Content = "继续";
+        if (requested > data.LastPage)
+        {
+            requested = data.LastPage;
+            foreach (var w in data.Slice(requested))
+                Card(w, version);
+        }
+
+        page = requested;
+        ScanProgress(data, page);
+        T("Page").Text = "第 " + page + " 页" + (data.End ? " / 共 " + data.LastPage + " 页" : "") + "   ·   " + pics.Count + " 张";
+        B("Prev").IsEnabled = page > 1;
+        B("Next").IsEnabled = page < data.LastPage || (!data.End && !paused);
+        if (paused && data.Scanned == 0 && failure != "已暂停" && offlineFallback != null)
+        {
+            onlinePages = null;
+            sourceProblem = failure;
+            sourceSkipped = 0;
+            candidates = offlineFallback();
+            B("PauseScan").Visibility = Visibility.Collapsed;
+            ShowResults(1);
+        }
+        else if (paused)
+            Status(failure + "。已保留找到的作品，点击「继续」接着搜索。");
+        else if (data.End && page == data.LastPage)
+            Status("已到工坊结果末尾，共匹配 " + data.Count + " 张。");
+        else
+            Status("已凑满 30 张。下一页会先显示已找到的剩余作品。");
+        if (!paused)
+            BeginWarm();
+    }
+
+    async Task Load(int requested)
+    {
+        CancelScan();
+        onlinePages = null;
+        offlineFallback = null;
+        localRows = null;
+        marks.Clear();
+        marked.Clear();
+        UpdateMarks();
+        candidates = null;
+        loadedThumbs.Clear();
+        thumbOrder.Clear();
+        localNext = null;
+        int version = ++epoch;
+        string q = Text("Query");
+        string problem = null;
+        try
+        {
+            foreach (var key in new[]
+            {
+                "Online",
+                "Offline",
+                "Saved"
+            }
+
+            )
+                B(key).Background = ColorOf(mode == key ? "#286E86" : "#283345");
+            Get<DockPanel>("FilterPane").IsEnabled = mode == "Online";
+            Get<Border>("LocalPanel").Visibility = Visible(mode == "Offline");
+            Get<Border>("WorkshopPanel").Visibility = Visible(mode != "Offline");
+            Get<TextBox>("Query").ToolTip = mode == "Offline" ? "按名称、标签或作品 ID 搜索本机壁纸" : "输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载";
+            B("Next").IsEnabled = B("Prev").IsEnabled = false;
+            Status("正在读取壁纸…");
+            Select(null, null);
+            Get<WrapPanel>("Cards").Children.Clear();
+            pics.Clear();
+            Get<ScrollViewer>("Scroll").ScrollToTop();
+            List<Wall> items;
+            int skipped = 0;
+            if (mode == "Online")
+            {
+                string sort = new[]
+                {
+                    "trend",
+                    "mostrecent",
+                    "lastupdated",
+                    "totaluniquesubscribers",
+                    "toprated"
+                }[Index("Sort")];
+                Workshop.Reconnect(Text("Proxy"));
+                string age = Pick("Age");
+                var tags = new[]
+                {
+                    Pick("Kind"),
+                    Pick("Genre"),
+                    Pick("Resolution"),
+                    age,
+                    On("Audio") ? "Audio responsive" : "",
+                    On("Custom") ? "Customizable" : "",
+                    On("Approved") ? "Approved" : ""
+                };
+                int max;
+                int.TryParse(Text("Limit"), out max);
+                bool hide = On("Hide");
+                var excluded = Text("Exclude").Split(',', '，').Select(x => x.Trim()).Where(x => x != "").ToArray();
+                Func<Wall, bool> allowed = x => (age == "" || x.Tags.Contains(age, StringComparer.OrdinalIgnoreCase)) && (max <= 0 || x.Bytes <= max * 1048576L) && (!hide || !Workshop.Has(x.Id)) && !excluded.Any(t => (x.Title + " " + String.Join(" ", x.Tags)).IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
+                offlineFallback = () => Workshop.Cached().Where(w => Workshop.Matches(w, q, tags) && allowed(w)).ToList();
+                if (!On("OnlyCache"))
+                {
+                    onlinePages = new WorkshopPages(p => Workshop.Url(p, sort, q, tags), allowed);
+                    onlinePages.Refit(screen, Get<ComboBox>("FitFilter").SelectedItem as string);
+                    await FillPage(requested);
+                    return;
+                }
+
+                problem = "已选择离线模式";
+                items = offlineFallback();
+            }
+            else if (mode == "Offline")
+            {
+                var rows = await Task.Run(() => LocalStore.Read(out skipped));
+                if (version != epoch)
+                    return;
+                localRows = rows;
+                sourceProblem = null;
+                sourceSkipped = skipped;
+                FilterLocal(requested);
+                return;
+            }
+            else
+            {
+                items = stars.ToList();
+                items.RemoveAll(x => (x.Title + " " + x.Id).IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0);
+            }
+
+            candidates = items;
+            sourceProblem = problem;
+            sourceSkipped = skipped;
+            ShowResults(requested);
+        }
+        catch (Exception ex)
+        {
+            if (version == epoch)
+            {
+                Status("读取失败 · " + ex.GetBaseException().Message);
+                T("Page").Text = "请重新搜索";
+            }
+        }
+    }
+
+    void ReadDisplay()
+    {
+        var next = DisplaySize.Read(win);
+        if (screen != null && screen.Width == next.Width && screen.Height == next.Height)
+            return;
+        screen = next;
+        T("ScreenInfo").Text = screen.Width > 0 ? "当前屏幕  " + screen : "未识别屏幕尺寸";
+        Refilter();
+    }
+
+    void ShowResults(int requested)
+    {
+        StopWarm();
+        marks.Clear();
+        marked.Clear();
+        int version = ++epoch;
+        string problem = sourceProblem;
+        int skipped = sourceSkipped;
+        string choice = Get<ComboBox>("FitFilter").SelectedItem as string;
+        var items = candidates.Where(w => ScreenFit.Rate(w, screen).Accept(choice)).ToList();
+        T("Tip").Text = (mode == "Offline" ? "本机壁纸" : mode == "Saved" ? "本地收藏" : "浏览缓存") + "  ·  匹配 " + items.Count + " / " + candidates.Count + " 张";
+        int count = Math.Max(1, (items.Count + 29) / 30);
+        requested = Math.Min(count, requested);
+        localNext = items.Skip(requested * 30).Take(30).ToList();
+        items = items.Skip((requested - 1) * 30).Take(30).ToList();
+        Select(null, null);
+        Get<WrapPanel>("Cards").Children.Clear();
+        pics.Clear();
+        Get<ScrollViewer>("Scroll").ScrollToTop();
+        page = requested;
+        pages = count;
+        T("Page").Text = (problem == null ? "" : "离线缓存   ") + page + "   /   " + pages + "     ·     " + items.Count + " 张";
+        B("Prev").IsEnabled = page > 1;
+        B("Next").IsEnabled = page < pages;
+        foreach (var w in items)
+            Card(w, version);
+        UpdateMarks();
+        BeginWarm();
+        if (mode == "Offline")
+        {
+            Status((items.Count == 0 ? "当前范围没有匹配的项目，请检查筛选条件。" : "点击卡片查看详情，勾选右上角可批量管理。") + (skipped == 0 ? "" : " 已跳过 " + skipped + " 个不可读或不支持的项目。"));
+            return;
+        }
+
+        if (problem != null)
+        {
+            Status(problem + "。当前只搜索本地缓存，未获取在线结果。");
+            return;
+        }
+
+        if (items.Count == 0 && candidates.Count > 0)
+        {
+            Status("未匹配当前适配条件，请换一页或选择「全部适配程度」。");
+            return;
+        }
+
+        if (mode == "Online" && items.Count == 0 && Pick("Age") != "")
+        {
+            Status("本页没有匹配该分级的公开作品。工坊浏览未登录，部分内容可能不可见。");
+            return;
+        }
+
+        Status((items.Count == 0 ? "本页没有匹配作品，可尝试下一页或清空筛选。" : "点击作品查看详情。收藏仅保存在本机。") + (skipped > 0 ? "  跳过 " + skipped + " 个不支持的项目。" : "") + (busy ? "  SteamCMD 正在运行。" : ""));
+    }
+
+    void FitCards()
+    {
+        var panel = Get<WrapPanel>("Cards");
+        if (panel.ActualWidth < 1)
+            return;
+        int columns = Math.Max(1, (int)((panel.ActualWidth + 10) / 194));
+        panel.ItemWidth = Math.Floor(panel.ActualWidth / columns);
+        foreach (var image in pics.Values)
+            image.Height = Math.Max(64, Math.Floor((panel.ItemWidth - 14) * 9 / 16));
+    }
+
+    async void Card(Wall w, int v)
+    {
+        var image = new Image
+        {
+            Stretch = Stretch.UniformToFill,
+            Height = 113
+        };
+        pics[w] = image;
+        var content = new StackPanel();
+        var fit = ScreenFit.Rate(w, screen);
+        var cover = new Grid
+        {
+            Background = ColorOf("#111824")
+        };
+        cover.Children.Add(image);
+        cover.Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Background = ColorOf("#E5101824"), CornerRadius = new CornerRadius(5), Margin = new Thickness(7), Padding = new Thickness(7, 3, 7, 3), ToolTip = fit.Reason, Child = new TextBlock { Text = fit.Label, Foreground = ColorOf(fit.Color), FontSize = 11, FontWeight = FontWeights.SemiBold } });
+        MakeMark(cover, w);
+        content.Children.Add(cover);
+        content.Children.Add(new TextBlock { Text = w.Title, Margin = new Thickness(9, 8, 9, 4), TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold });
+        string info = Regex.Replace(w.Info.Replace(" x ", "×").Replace("Scene", "场景").Replace("Video", "视频"), @"\s+", " ");
+        content.Children.Add(new TextBlock { Text = info, Margin = new Thickness(9, 0, 7, 9), FontSize = 11, Foreground = ColorOf("#ABC2D9"), TextTrimming = TextTrimming.CharacterEllipsis });
+        var tile = new Border
+        {
+            Margin = new Thickness(5),
+            CornerRadius = new CornerRadius(7),
+            BorderThickness = new Thickness(2),
+            Background = ColorOf("#202B3B"),
+            Child = content,
+            ToolTip = new TextBlock
+            {
+                Text = w.Title + "\n" + w.Info,
+                MaxWidth = 360,
+                TextWrapping = TextWrapping.Wrap
+            },
+            Cursor = System.Windows.Input.Cursors.Hand
+        };
+        tile.MouseLeftButtonUp += delegate
+        {
+            Select(w, tile);
+        };
+        Get<WrapPanel>("Cards").Children.Add(tile);
+        FitCards();
+        if (selected == null)
+            Select(w, tile);
+        ImageSource cached;
+        if (loadedThumbs.TryGetValue(w, out cached))
+        {
+            image.Source = cached;
+            if (w == selected)
+                Get<Image>("Preview").Source = cached;
+            return;
+        }
+
+        await slots.WaitAsync();
+        try
+        {
+            if (v != epoch)
+                return;
+            ImageSource thumb;
+            if (!loadedThumbs.TryGetValue(w, out thumb))
+                thumb = await Workshop.Thumb(w.Image);
+            if (v != epoch)
+                return;
+            if (thumb != null)
+                KeepThumb(w, thumb);
+            image.Source = thumb;
+            if (w == selected)
+                Get<Image>("Preview").Source = thumb;
+        }
+        catch
+        {
+            image.ToolTip = "预览暂不可用";
+        }
+        finally
+        {
+            slots.Release();
+        }
+    }
+
+    void Select(Wall w, Border tile)
+    {
+        if (w != selected)
+            Get<ScrollViewer>("DetailScroll").ScrollToTop();
+        if (active != null)
+            active.BorderBrush = null;
+        active = tile;
+        selected = w;
+        if (tile != null)
+            tile.BorderBrush = ColorOf("#65DECB");
+        T("TitleText").Text = w == null ? "请选择一张壁纸" : w.Title;
+        T("Meta").Text = w == null ? "" : w.Label + "   ·   " + Regex.Replace(w.Info.Replace(" x ", "×"), @"\s+", " ");
+        Get<Border>("FitBox").Visibility = w == null ? Visibility.Collapsed : Visibility.Visible;
+        if (w != null)
+        {
+            var fit = ScreenFit.Rate(w, screen);
+            T("FitGrade").Text = fit.Label;
+            T("FitGrade").Foreground = ColorOf(fit.Color);
+            T("FitReason").Text = fit.Reason;
+        }
+
+        T("Tags").Text = w == null ? "" : String.Join("  /  ", w.Tags);
+        T("Description").Text = w == null ? "" : w.Description;
+        Get<Image>("Preview").Source = w == null ? null : pics[w].Source;
+        B("Open").IsEnabled = w != null && Workshop.Valid(w.Id) && w.Project == null;
+        B("Fav").IsEnabled = w != null && w.Project == null;
+        B("Fav").Content = w != null && stars.Any(x => x.Id == w.Id) ? "取消收藏" : "本地收藏";
+        B("Action").IsEnabled = w != null && !busy;
+        B("Action").Content = busy ? "正在下载…" : w != null && (w.Project != null || Workshop.Has(w.Id)) ? "应用到桌面" : "下载到本机";
+        LocalDetails(w);
+    }
+
+    void Apply(Wall item)
+    {
+        try
+        {
+            string name = EngineSetup.Running().Where(p => !String.IsNullOrEmpty(p) && EngineSetup.SameRoot(Path.GetDirectoryName(p), Workshop.Root)).Select(p => Path.GetFileNameWithoutExtension(p)).FirstOrDefault();
+            if (name == null)
+                throw new Exception("请先启动独立版 Wallpaper Engine。");
+            string path = item.Project ?? Path.Combine(Workshop.Backup, item.Id, "project.json");
+            if (!File.Exists(path))
+                throw new Exception("未找到壁纸文件。");
+            Process.Start(new ProcessStartInfo(Path.Combine(Workshop.Root, name + ".exe"), "-control openWallpaper -file \"" + path + "\"") { WorkingDirectory = Workshop.Root });
+            Status("已发送切换请求，请查看桌面。");
+        }
+        catch (Exception e)
+        {
+            ShowError(e);
+        }
+    }
+
+    async Task Download(string id, string title)
+    {
+        if (busy || !Workshop.Valid(id))
+            return;
+        if (!ValidName(loginName) && BuildLoginDialog(true).ShowDialog() != true)
+            return;
+        string login = loginName;
+        if (!File.Exists(Workshop.Cmd) && !File.Exists(Workshop.Bootstrap))
+        {
+            Status("找不到 SteamCMD，请参阅 README。");
+            return;
+        }
+
+        if (MessageBox.Show(title + "\n\n将单独下载作品 " + id + "，成功导入后自动清理本次缓存。请在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。不会修改订阅。", "确认下载", MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+            return;
+        try
+        {
+            busy = true;
+            Select(selected, active);
+            Status("等待 SteamCMD 登录与下载…");
+            Workshop.Prepare();
+            string dir = Path.GetDirectoryName(Workshop.Cmd);
+            string source = Path.Combine(LocalStore.Cache, id);
+            if (Directory.Exists(source))
+            {
+                var cache = Path.Combine(dir, "previous-" + id + "-" + Guid.NewGuid().ToString("N"));
+                if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
+                    throw new Exception("缓存目录为链接，已停止。");
+                Directory.Move(source, cache);
+            }
+
+            var info = new ProcessStartInfo(Workshop.Cmd, "+login " + login + " +workshop_download_item 431960 " + id + " validate +quit")
+            {
+                WorkingDirectory = dir,
+                UseShellExecute = true
+            };
+            using (var p = Process.Start(info))
+            {
+                await Task.Run(() => p.WaitForExit());
+                if (p.ExitCode != 0 || !File.Exists(Path.Combine(source, "project.json")))
+                    throw new Exception("未完成下载，请检查登录、作品权限和 SteamCMD 日志。");
+            }
+
+            Status("正在验证并导入 " + id + "…");
+            var result = await Task.Run(() => LocalStore.ImportDownload(id));
+            if (mode == "Offline")
+                await Load(page);
+            Status(result);
+        }
+        catch (Exception e)
+        {
+            Status(e.GetBaseException().Message);
+        }
+        finally
+        {
+            busy = false;
+            Select(selected, active);
+            UpdateMarks();
+        }
+    }
+}
