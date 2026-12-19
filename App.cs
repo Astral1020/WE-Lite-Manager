@@ -157,6 +157,7 @@ public partial class App
         InitAppearance(test);
         InitCenters(test);
         InitPreferences();
+        InitDownloads();
         InitLibrary();
         if (!test)
             ReadName();
@@ -301,7 +302,7 @@ public partial class App
             if (item.Project != null || Workshop.Has(item.Id))
                 Apply(item);
             else
-                await Download(item.Id, item.Title);
+                QueueItems(new[] { item });
         };
         B("Fav").Click += async delegate
         {
@@ -351,7 +352,7 @@ public partial class App
             if (busy || editing)
             {
                 e.Cancel = true;
-                Status(Strings.T("请先等待当前操作结束。"));
+                Status(busy ? Caption("请在下载队列取消剩余任务，或等待导入完成。", "Cancel pending tasks in Downloads or wait for import to finish.") : Strings.T("请先等待当前操作结束。"));
             }
         };
         Select(null, null);
@@ -383,7 +384,7 @@ public partial class App
                 await Load(1);
             }
             else
-                await Download(id, Strings.T("工坊作品 ") + id);
+                QueueItems(new[] { new Wall { Id = id, Title = Strings.T("工坊作品 ") + id } });
         }
         else
             await Load(1);
@@ -456,6 +457,7 @@ public partial class App
             B("PauseScan").Visibility = data.NeedsMore(requested) ? Visibility.Visible : Visibility.Collapsed;
             Select(null, null);
             Get<WrapPanel>("Cards").Children.Clear();
+            ClearDownloadPicks();
             pics.Clear();
             Get<ScrollViewer>("Scroll").ScrollToTop();
             while (true)
@@ -553,6 +555,7 @@ public partial class App
             Status(Strings.T("正在读取壁纸…"));
             Select(null, null);
             Get<WrapPanel>("Cards").Children.Clear();
+            ClearDownloadPicks();
             pics.Clear();
             Get<ScrollViewer>("Scroll").ScrollToTop();
             List<Wall> items;
@@ -655,6 +658,7 @@ public partial class App
         items = items.Skip((requested - 1) * 30).Take(30).ToList();
         Select(null, null);
         Get<WrapPanel>("Cards").Children.Clear();
+        ClearDownloadPicks();
         pics.Clear();
         Get<ScrollViewer>("Scroll").ScrollToTop();
         page = requested;
@@ -720,7 +724,8 @@ public partial class App
         };
         cover.Children.Add(image);
         cover.Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Background = ColorOf("#E5101824"), CornerRadius = new CornerRadius(5), Margin = new Thickness(7), Padding = new Thickness(7, 3, 7, 3), ToolTip = fit.Reason, Child = new TextBlock { Text = fit.Label, Foreground = ColorOf(fit.Color), FontSize = 11, FontWeight = FontWeights.SemiBold } });
-        MakeMark(cover, w);
+        if (mode == "Offline") MakeMark(cover, w);
+        else MakeDownloadPick(cover, w);
         content.Children.Add(cover);
         content.Children.Add(new TextBlock { Text = w.Title, Margin = new Thickness(9, 8, 9, 4), TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold });
         string info = Regex.Replace(w.Info.Replace(" x ", "×").Replace("Scene", Strings.T("场景")).Replace("Video", Strings.T("视频")), @"\s+", " ");
@@ -810,8 +815,9 @@ public partial class App
         B("Open").IsEnabled = !Workshop.Offline && w != null && Workshop.Valid(w.Id) && w.Project == null;
         B("Fav").IsEnabled = w != null && w.Project == null;
         B("Fav").Content = w != null && stars.Any(x => x.Id == w.Id) ? Strings.T("取消收藏") : Strings.T("本地收藏");
-        B("Action").IsEnabled = w != null && !busy;
-        B("Action").Content = busy ? Strings.T("正在下载…") : w != null && (w.Project != null || Workshop.Has(w.Id)) ? Strings.T("应用到桌面") : Strings.T("下载到本机");
+        bool queued = w != null && Pending(w.Id);
+        B("Action").IsEnabled = w != null && !queued && !editing;
+        B("Action").Content = queued ? Caption("已在下载队列", "Queued") : w != null && (w.Project != null || Workshop.Has(w.Id)) ? Strings.T("应用到桌面") : Strings.T("下载到本机");
         LocalDetails(w);
     }
 
@@ -831,71 +837,6 @@ public partial class App
         catch (Exception e)
         {
             ShowError(e);
-        }
-    }
-
-    async Task Download(string id, string title)
-    {
-        if (busy || !Workshop.Valid(id))
-            return;
-        if (Workshop.Offline)
-        {
-            Status(OfflineHint());
-            return;
-        }
-        if (!File.Exists(Workshop.Cmd))
-        {
-            ShowInstaller();
-            if (!File.Exists(Workshop.Cmd)) return;
-        }
-        if (!ValidName(loginName) && BuildLoginDialog(true).ShowDialog() != true)
-            return;
-        string login = loginName;
-        if (MessageBox.Show(title + Strings.T("\n\n将单独下载作品 ") + id + Strings.T("，成功导入后自动清理本次缓存。请在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。不会修改订阅。"), Strings.T("确认下载"), MessageBoxButton.OKCancel) != MessageBoxResult.OK)
-            return;
-        try
-        {
-            busy = true;
-            Select(selected, active);
-            Status(Strings.T("等待 SteamCMD 登录与下载…"));
-            await Task.Run(() => Workshop.Prepare());
-            string dir = Path.GetDirectoryName(Workshop.Cmd);
-            string source = Path.Combine(LocalStore.Cache, id);
-            if (Directory.Exists(source))
-            {
-                var cache = Path.Combine(dir, "previous-" + id + "-" + Guid.NewGuid().ToString("N"));
-                if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
-                    throw new Exception(Strings.T("缓存目录为链接，已停止。"));
-                Directory.Move(source, cache);
-            }
-
-            var info = new ProcessStartInfo(Workshop.Cmd, "+login " + login + " +workshop_download_item 431960 " + id + " validate +quit")
-            {
-                WorkingDirectory = dir,
-                UseShellExecute = true
-            };
-            using (var p = Process.Start(info))
-            {
-                await Task.Run(() => p.WaitForExit());
-                if (p.ExitCode != 0 || !File.Exists(Path.Combine(source, "project.json")))
-                    throw new Exception(Strings.T("未完成下载，请检查登录、作品权限和 SteamCMD 日志。"));
-            }
-
-            Status(Strings.T("正在验证并导入 ") + id + "…");
-            var result = await Task.Run(() => LocalStore.ImportDownload(id));
-            if (mode == "Offline")
-                await Load(page);
-            Status(result);
-        }
-        catch (Exception e)
-        {
-            Status(e.GetBaseException().Message);
-        }
-        finally
-        {
-            busy = false;
-            Select(selected, active);
-            UpdateMarks();
         }
     }
 }

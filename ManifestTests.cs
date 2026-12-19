@@ -2,6 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
 
 public partial class App
 {
@@ -29,6 +32,7 @@ public partial class App
             throw new Exception("List round trip");
         if (WallpaperManifest.Decode(new MemoryStream(Encoding.UTF8.GetBytes(json.Replace(other.Id, item.Id)))).Count != 1)
             throw new Exception("List duplicates");
+        CheckManifestSelection(list);
         foreach (var invalid in new[]
         {
             json.Replace("431960", "123"),
@@ -42,6 +46,52 @@ public partial class App
             try { WallpaperManifest.Decode(new MemoryStream(Encoding.UTF8.GetBytes(invalid))); }
             catch (InvalidDataException) { continue; }
             throw new Exception("Invalid list was accepted");
+        }
+    }
+
+    static IEnumerable<Button> ManifestButtons(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is Button) yield return (Button)child;
+            else foreach (var button in ManifestButtons(child)) yield return button;
+        }
+    }
+
+    void CheckManifestSelection(List<Wall> items)
+    {
+        var selected = WallpaperManifest.Missing(items.Concat(items), id => id == items[1].Id);
+        if (selected.Count != 1 || selected[0] != items[0] || WallpaperManifest.Missing(items, id => true).Count != 0)
+            throw new Exception("Manifest download selection");
+
+        string original = Workshop.Root;
+        bool offline = Workshop.Offline;
+        try
+        {
+            Workshop.Root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            foreach (bool disabled in new[] { true, false })
+            {
+                Workshop.Offline = disabled;
+                var panel = new StackPanel();
+                List<Wall> pending = null;
+                ManifestPreview(null, panel, items, new TextBlock(), rows => pending = rows);
+                Func<string, Button> find = title => ManifestButtons(panel).First(b => (string)b.Content == title);
+                var queue = find(ManifestLabel("下载所选缺少项", "Queue missing"));
+                if (queue.IsEnabled) throw new Exception("Empty download selection");
+                find(ManifestLabel("全选匹配项", "Select matches")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (queue.IsEnabled == disabled || !find(ManifestLabel("导出所选", "Export selected")).IsEnabled)
+                    throw new Exception("Manifest action availability");
+                queue.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (disabled ? pending != null : pending == null || !pending.SequenceEqual(items))
+                    throw new Exception("Manifest queue callback");
+                find(Strings.T("取消勾选")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (queue.IsEnabled) throw new Exception("Manifest selection not cleared");
+            }
+        }
+        finally
+        {
+            Workshop.Root = original;
+            Workshop.Offline = offline;
         }
     }
 }

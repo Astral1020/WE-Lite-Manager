@@ -54,6 +54,12 @@ internal static class WallpaperManifest
             .Select(w => Project(w.Id, w.Title, w.Tags ?? new string[0], w.Bytes)).ToList();
     }
 
+    internal static List<Wall> Missing(IEnumerable<Wall> selected, Func<string, bool> installed)
+    {
+        return selected.Where(w => Workshop.Valid(w.Id)).GroupBy(w => w.Id)
+            .Where(group => !installed(group.Key)).Select(group => group.First()).ToList();
+    }
+
     static JavaScriptSerializer Serializer()
     {
         return new JavaScriptSerializer { MaxJsonLength = MaxBytes, RecursionLimit = 8 };
@@ -116,7 +122,7 @@ public partial class App
 
     void OpenManifests()
     {
-        if (busy || editing)
+        if (editing)
         {
             Status(Strings.T("请先等待当前操作结束。"));
             return;
@@ -133,7 +139,7 @@ public partial class App
         var view = new StackPanel();
         body.Children.Add(view);
         footer.Text = ManifestLabel("支持 v1 JSON 清单，最多 1,000 项、2 MiB。", "v1 JSON lists · up to 1,000 items and 2 MiB.");
-        string request = null;
+        List<Wall> request = null;
         Action<List<Wall>> preview = rows =>
         {
             view.Children.Clear();
@@ -141,7 +147,12 @@ public partial class App
                 ManifestLabel("大小、标题和适配信息仅供参考。请先核实作品来源。", "Estimates only. Verify the source before downloading.");
             if (Workshop.Offline) footer.Text = ManifestLabel("离线模式下仅可预览和导出。", "Offline mode: preview and export only.");
             if (rows.Count > 0)
-                ManifestPreview(dialog, view, rows, footer, id => { request = id; dialog.Close(); });
+                ManifestPreview(dialog, view, rows, footer, pending =>
+                {
+                    if (Workshop.Offline || editing) return;
+                    request = pending;
+                    dialog.Close();
+                });
         };
 
         ToolButton(actions, ManifestLabel("打开 JSON 清单", "Open JSON"), () =>
@@ -185,17 +196,11 @@ public partial class App
         ToolButton(actions, Strings.T("已导入"), () => scan(false));
         ToolButton(actions, ManifestLabel("合并两者", "Combine both"), () => scan(true));
         dialog.ShowDialog();
-        if (request != null && Workshop.Valid(request) && !Workshop.Has(request))
-            StartListDownload(request);
+        if (request != null && !Workshop.Offline && !editing)
+            QueueItems(request);
     }
 
-    async void StartListDownload(string id)
-    {
-        try { await Download(id, Strings.T("工坊作品 ") + id); }
-        catch (Exception ex) { ShowError(ex); }
-    }
-
-    void ManifestPreview(Window dialog, StackPanel view, List<Wall> items, TextBlock footer, Action<string> download)
+    void ManifestPreview(Window dialog, StackPanel view, List<Wall> items, TextBlock footer, Action<List<Wall>> download)
     {
         var present = new HashSet<string>(items.Where(w => Workshop.Has(w.Id)).Select(w => w.Id));
         var grades = items.ToDictionary(w => w.Id, w => ScreenFit.Rate(w, screen));
@@ -216,6 +221,20 @@ public partial class App
         int index = 0;
         var list = new List<Wall>();
         Action render = null;
+        Action<IEnumerable<Wall>> enqueue = selected =>
+        {
+            if (Workshop.Offline || editing) return;
+            // The queue may have imported items since this preview opened.
+            var pending = WallpaperManifest.Missing(selected, Workshop.Has);
+            if (pending.Count > 0)
+                download(pending);
+            else
+            {
+                present.UnionWith(selected.Select(w => w.Id));
+                render();
+                footer.Text = ManifestLabel("所选作品已全部导入。", "All selected items are already imported.");
+            }
+        };
         var prev = ToolButton(pageBar, Strings.T("‹   上一页"), () => { index--; render(); });
         var next = ToolButton(pageBar, Strings.T("下一页   ›"), () => { index++; render(); });
         var pageLabel = Note("");
@@ -237,11 +256,28 @@ public partial class App
             File.WriteAllBytes(picker.FileName, bytes);
             footer.Text = ManifestLabel("已导出 ", "Exported ") + choices.Count + " · " + Path.GetFileName(picker.FileName);
         });
+        var queue = ToolButton(selection, ManifestLabel("下载所选缺少项", "Queue missing"),
+            () => enqueue(items.Where(w => choices.Contains(w.Id))));
+        queue.ToolTip = ManifestLabel("仅将所选作品中尚未导入的项目加入下载队列。",
+            "Only queue selected items that are missing from this library.");
         Action update = () =>
         {
+            var selected = items.Where(w => choices.Contains(w.Id)).ToList();
+            var pending = selected.Where(w => !present.Contains(w.Id)).ToList();
             save.IsEnabled = choices.Count > 0;
+            queue.IsEnabled = !Workshop.Offline && pending.Count > 0;
             stats.Text = ManifestLabel("匹配 ", "Matches ") + list.Count + "   ·   " +
-                Strings.T("已选 ") + Summary(items.Where(w => choices.Contains(w.Id)));
+                Strings.T("已选 ") + Summary(selected);
+            if (selected.Count > 0)
+            {
+                int unknown = pending.Count(w => w.Bytes <= 0);
+                stats.Text += ManifestLabel("\n待下载 ", "\nMissing ") + pending.Count +
+                    ManifestLabel("   ·   跳过已导入 ", "   ·   Skipping imported ") + (selected.Count - pending.Count);
+                if (pending.Count > 0)
+                    stats.Text += ManifestLabel("   ·   预计 ", "   ·   Estimated ") +
+                        (unknown == pending.Count ? Strings.T("未知") : LocalStore.Format(pending.Sum(w => w.Bytes))) +
+                        (unknown > 0 && unknown < pending.Count ? " + " + unknown + ManifestLabel(" 项大小未知", " unknown") : "");
+            }
         };
         render = () =>
         {
@@ -265,7 +301,7 @@ public partial class App
                 row.Children.Add(check);
                 ToolButton(row, Strings.T("原作页面"), () => System.Diagnostics.Process.Start(item.Link), !Workshop.Offline);
                 if (!has)
-                    ToolButton(row, Strings.T("下载到本机"), () => download(item.Id), !Workshop.Offline);
+                    ToolButton(row, Strings.T("下载到本机"), () => enqueue(new[] { item }), !Workshop.Offline);
             }
         };
         Action filter = () =>

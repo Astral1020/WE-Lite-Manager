@@ -18,6 +18,7 @@ public partial class App
             {
                 Init(true);
                 var log = new List<string>();
+                await CheckDownloads(log);
                 await CheckPaging(log, live);
                 File.WriteAllLines("bin/paging.log", log);
                 result = 0;

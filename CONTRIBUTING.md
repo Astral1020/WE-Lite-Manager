@@ -18,7 +18,7 @@ if ($test.ExitCode -ne 0) { throw 'See bin/paging.log' }
 
 | 参数 · Flag | 检查内容 · Coverage |
 | --- | --- |
-| `--paging` | 模拟分页、预加载和账号设置 · Simulated paging, preloading and login preferences |
+| `--paging` | 模拟队列、进度、分页、预加载和账号设置 · Simulated queue, progress, paging, preloading and login preferences |
 | `--fit` | 适配、清单、SteamCMD 安装保护 · Screen fit, manifests and installer safeguards |
 | `--library` | 设置与离线保护，临时目录导入和删除 · Settings, offline guards, import and removal in temporary folders |
 | `--layout` | 使用已安装的 WE 内置壁纸生成布局截图 · Renders layouts using installed WE built-in wallpapers |

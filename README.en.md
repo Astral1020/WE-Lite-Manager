@@ -1,3 +1,5 @@
+<img src="assets/logo.png" width="88" height="88" alt="WE Lite Manager">
+
 # WE Lite Manager
 
 [简体中文](README.md) · English · [Download for Windows x64](https://github.com/Astral1020/WE-Lite-Manager/releases/latest)
@@ -16,16 +18,25 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 ## First launch and settings
 
-On the first launch of v0.3.0, choose **Start in Workshop** for online browsing, **Start in Library** to open local items first, or **Offline only** to disable online search, remote thumbnails, downloads and update checks. **Offline for now** lasts for this session only. To reconnect, select either of the first two options in Settings and save.
+On first launch, choose **Start in Workshop** for online browsing, **Start in Library** to open local items first, or **Offline only** to disable online search, remote thumbnails, downloads and update checks. **Offline for now** lasts for this session only. To reconnect, select either of the first two options in Settings and save.
 
 - In **Settings** you can check your WE installation, manage the login name, configure the Workshop proxy, test connectivity and check the latest GitHub release on demand. Updates are never installed automatically. The startup choice is stored in `startup.txt` in the app data folder.
 - **Set up SteamCMD** checks for `SteamCMD\steamcmd.exe` alongside `bin` first. If absent, it uses the Valve download URL below. **Verify and install** checks the original hash and Valve signature before installation. A failed check stops installation. Existing copies are left alone. Setup does not sign you in.
+
+## Downloads
+
+Check the top-right corner of cards in Workshop or Favorites and choose **Queue selected** at the bottom left. Changing pages or filters clears the current selection but keeps queued jobs. Single items, Workshop links, IDs and lists share this queue.
+
+- **Confirm and import.** Review the items, count and known size before confirming the batch. SteamCMD processes one item at a time. The manager skips duplicates and imported items and checks free space on both the download and library drives before each task. Unknown sizes limit these checks.
+- **Track progress.** Open **Downloads** at the bottom left. Percentages, file growth rates and remaining times are estimates based on local files. Preallocation, stalled writes and missing sizes can make estimates unavailable. Success requires SteamCMD to exit successfully, file checks to pass and the item to import.
+- **Pause or cancel.** Pause after the current task or cancel waiting items. Canceling an active task stops its SteamCMD process and may leave partial files. The next task continues. Import and verification cannot be interrupted.
+- **Recover.** Three consecutive failures pause pending tasks. Check your account, storage and connectivity, then resume or retry failed items. Retries may download the files again. Closing the panel keeps jobs running. Clearing history does not delete files. Jobs and history last for this session only.
 
 ## Transfer wallpaper lists between PCs
 
 1. Open **Lists** and choose **Imported**, **Favorites** or **Combine both**. Check individual items or click **Select matches**, then **Export selected**.
 2. Copy the JSON file to the other PC and choose **Open JSON**. Filter by **Missing only** or **Fits my screen** and review estimated storage. Changing filters clears the selection.
-3. Check the Workshop ID and original page, then download individual items. Opening a list previews it without changing favorites, downloading files or subscribing. Checkboxes control export only.
+3. Check the IDs and original pages. Download an individual item or check several and choose **Queue missing**. Opening a list previews it without changing favorites, downloading files or subscribing.
 
 Version 1 lists allow up to 1,000 items and 2 MiB. They include IDs, titles, tags and sizes, without wallpaper assets, account or local folder fields. Review titles and tags for private information before sharing. Unknown sizes or dimensions can affect estimates.
 
@@ -50,7 +61,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.3.0/SteamBootstrap.cs) for v0.3.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.4.0/SteamBootstrap.cs) for v0.4.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
@@ -129,7 +140,7 @@ The search check uses three synthetic records in `tests/fixtures/workshop.html` 
 
 ## Limitations
 
-Only download content you trust. Import checks reject some executable files and links but cannot guarantee third-party content is safe. Dependencies, collections, private subscriptions, batch downloads and automatic wallpaper updates are unsupported. Steam page changes can break search. Automated tests do not sign into Steam, download real Workshop items or change your desktop.
+Only download content you trust. Import checks reject some executable files and links but cannot guarantee third-party content is safe. Dependencies, collections, private subscriptions and automatic wallpaper updates are unsupported. Steam page changes can break search. Automated tests do not sign into Steam, download real Workshop items or change your desktop.
 
 ## License and platform terms
 

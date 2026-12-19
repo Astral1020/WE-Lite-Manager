@@ -194,7 +194,8 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{DynamicResource Ink18202D}" Padding="18,12">
       <DockPanel>
-        <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="Bold" Margin="0,0,26,0">
+        <Image Name="Brand" Width="36" Height="36" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="HighQuality" />
+        <TextBlock VerticalAlignment="Center" FontSize="19" FontWeight="Bold" Margin="0,0,11,0">
           <Run Foreground="{DynamicResource Ink57DECB}">WE</Run> Lite</TextBlock>
         <Button Name="Online" Padding="10,8" Content="创意工坊" />
         <Button Name="Offline" Content="本机壁纸" />
@@ -212,6 +213,8 @@
         <ComboBox DockPanel.Dock="Right" Name="Language" Width="112" Margin="6,2,0,2" ToolTip="语言 / Language" />
         <ComboBox DockPanel.Dock="Right" Name="Theme" Width="124" Margin="6,2,0,2" ToolTip="主题 / Theme" />
         <Button DockPanel.Dock="Right" Name="Account" Content="设置 Steam 登录名" Padding="14,6" Foreground="{DynamicResource Ink83E8D7}" ToolTip="设置、更换或清除 Steam 登录名" />
+        <Button Name="Downloads" Padding="11,6" Content="下载队列" />
+        <Button Name="QueueSelected" Visibility="Collapsed" Padding="11,6" Background="{DynamicResource Ink286E86}" />
         <TextBlock Name="Status" VerticalAlignment="Center" Margin="0,0,12,0" MaxHeight="42" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource InkB9CDDF}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>

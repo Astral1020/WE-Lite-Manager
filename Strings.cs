@@ -11,6 +11,7 @@ internal static class Strings
 
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>
     {
+        { "下载队列", "Downloads" },
         { "壁纸清单", "Lists" },
         { "设置", "Settings" },
         { "设置 Steam 登录名", "Steam login" },

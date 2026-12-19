@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [v0.4.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.4.0) · 2026-12-19
+
+- 工坊、收藏及清单支持多选加入串行下载队列。可暂停后续任务、取消、重试并检查磁盘空间。
+- 新增基于本地文件增长的进度估算与原创应用图标。
+- Queue multiple items from Workshop, Favorites and Lists. Pause after the current item, cancel or retry tasks and check disk space before downloading.
+- Added file-based progress estimates and a new application icon.
+
 ## [v0.3.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.3.0) · 2026-12-19
 
 - 新增首次启动向导与设置中心，可选择打开工坊、本机库或完全离线。支持手动测试工坊连接及检查新版本。
