@@ -55,7 +55,7 @@ public static class Workshop
         }
     }
 
-    public static string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WE Lite Manager");
+    public static string Data = Portable.Resolve();
     public static string Bootstrap = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\SteamCMD\steamcmd.exe"));
     public static string Cmd = Path.Combine(Data, "SteamCMD", "steamcmd.exe");
     public static volatile bool Offline;
@@ -85,7 +85,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.8");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.9");
         return client;
     }
 

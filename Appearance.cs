@@ -89,7 +89,7 @@ internal static class Appearance
     {
         if (test)
         {
-            Strings.English = args.Contains("--english");
+            Languages.Select(args.Contains("--english") ? "en" : "zh");
             Theme = args.Contains("--light") ? "light" : args.Contains("--system") ? "system" : "dark";
             return;
         }
@@ -97,7 +97,7 @@ internal static class Appearance
         {
             if (!File.Exists(FileName)) return;
             var lines = File.ReadAllLines(FileName);
-            Strings.English = lines.FirstOrDefault() == "en";
+            Languages.Select(lines.FirstOrDefault() ?? "zh");
             if (lines.Length > 1 && Themes.Contains(lines[1])) Theme = lines[1];
         }
         catch (IOException) { }
@@ -106,7 +106,7 @@ internal static class Appearance
 
     internal static void Save()
     {
-        File.WriteAllLines(FileName, new[] { Strings.English ? "en" : "zh", Theme });
+        StorageFiles.WriteSetting(FileName, Languages.Id + Environment.NewLine + Theme);
     }
 }
 
@@ -174,8 +174,8 @@ public partial class App
         captions.Add(() => win.Title = Strings.T(title));
         CaptureCaptions(win);
         var language = Get<ComboBox>("Language");
-        language.ItemsSource = new[] { "简体中文", "English" };
-        language.SelectedIndex = Strings.English ? 1 : 0;
+        language.ItemsSource = Languages.Names;
+        language.SelectedIndex = Languages.Index;
         RefreshCaptions();
 
         Get<ComboBox>("Theme").SelectionChanged += delegate
@@ -187,15 +187,15 @@ public partial class App
         };
         language.SelectionChanged += async delegate
         {
-            if (updatingAppearance || language.SelectedIndex < 0 || (language.SelectedIndex == 1) == Strings.English) return;
+            if (updatingAppearance || language.SelectedIndex < 0 || language.SelectedIndex == Languages.Index) return;
             if (busy || editing)
             {
-                language.SelectedIndex = Strings.English ? 1 : 0;
+                language.SelectedIndex = Languages.Index;
                 Status(Strings.T("请先等待当前操作结束。"));
                 return;
             }
             CancelScan();
-            Strings.English = language.SelectedIndex == 1;
+            Languages.Select(language.SelectedIndex);
             RefreshCaptions();
             RefreshFolders();
             T("ScreenInfo").Text = screen.Width > 0 ? Caption("目标屏幕  ", "Target  ") + screen : Strings.T("未识别屏幕尺寸");

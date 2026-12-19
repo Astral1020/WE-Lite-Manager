@@ -108,8 +108,20 @@ public partial class App
         try
         {
             var app = new Application();
-            var ui = new App();
+            bool ci = args.Contains("--ci");
             var testing = test || args.Contains("--library");
+            if (ci)
+            {
+                if (!testing || args.Contains("--live") || args.Contains("--test")) return 2;
+                Workshop.Data = Path.GetFullPath("bin/ci-data");
+                Workshop.Root = Path.GetFullPath("bin/ci-root");
+                Workshop.Cmd = Path.Combine(Workshop.Data, "SteamCMD", "steamcmd.exe");
+                Directory.CreateDirectory(Workshop.Data);
+                Demo(Path.Combine(Workshop.Root, "projects", "defaultprojects"), "901", 128);
+            }
+            if (!testing) Portable.Prepare();
+            var ui = new App();
+            Languages.Load(testing);
             Appearance.Read(testing, args);
             Palette.Apply(Appearance.Theme, true);
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
@@ -126,7 +138,7 @@ public partial class App
                 else if (args.Contains("--layout"))
                     ui.LayoutTest();
                 else if (args.Contains("--check-search"))
-                    ui.CheckSearch();
+                    ui.CheckSearch(ci);
                 else
                     ui.Check();
                 return 0;
@@ -138,13 +150,14 @@ public partial class App
             {
                 ui.ReadDisplay();
                 await ui.StartManager();
+                ui.CheckAtStartup();
             };
             app.Run(ui.win);
             return 0;
         }
         catch (Exception e)
         {
-            if (test)
+            if (test || args.Contains("--library"))
                 File.WriteAllText("test.log", e.ToString());
             else
                 ShowError(e);
@@ -157,6 +170,8 @@ public partial class App
         InitAppearance(test);
         InitCenters(test);
         InitPreferences();
+        InitPortable(test);
+        InitDiagnostics(test);
         InitDownloads();
         InitStorage(test);
         InitVersions();

@@ -213,6 +213,7 @@
         <ComboBox DockPanel.Dock="Right" Name="Language" Width="112" Margin="6,2,0,2" ToolTip="语言 / Language" />
         <ComboBox DockPanel.Dock="Right" Name="Theme" Width="124" Margin="6,2,0,2" ToolTip="主题 / Theme" />
         <Button DockPanel.Dock="Right" Name="Account" Content="设置 Steam 登录名" Padding="14,6" Foreground="{DynamicResource Ink83E8D7}" ToolTip="设置、更换或清除 Steam 登录名" />
+        <Button Name="ReleaseNotice" Visibility="Collapsed" ToolTip="GitHub Releases" Padding="6,5" />
         <Button Name="Downloads" Padding="11,6" Content="下载队列" />
         <Button Name="QueueSelected" Visibility="Collapsed" Padding="11,6" Background="{DynamicResource Ink286E86}" />
         <TextBlock Name="Status" VerticalAlignment="Center" Margin="0,0,12,0" MaxHeight="42" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource InkB9CDDF}" TextWrapping="Wrap" />

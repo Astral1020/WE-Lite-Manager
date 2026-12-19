@@ -14,6 +14,9 @@ public partial class App
         if (Get<ComboBox>("ResourceFilter").SelectedItem.ToString() != Caption("不限资源", "All resources") ||
             Get<ComboBox>("VideoFilter").SelectedItem.ToString() != Caption("不限视频参数", "Any video settings"))
             throw new Exception("Filter language");
+        CheckDiagnostics();
+        CheckPortable();
+        CheckMaintenance();
         CheckStorage();
         VersionStore.Check();
         CheckRanking();
@@ -205,7 +208,7 @@ public partial class App
         }
     }
 
-    void CheckSearch()
+    void CheckSearch(bool ci)
     {
         string dir = Path.Combine(Environment.CurrentDirectory, "bin", "cache-test-" + Guid.NewGuid().ToString("N"));
         Workshop.Data = dir;
@@ -287,6 +290,7 @@ public partial class App
                 throw new Exception("Appearance settings were not restored");
             result += " appearance=passed";
             result += " uiEveryone=" + everyone + " uiSearch=passed";
+            if (ci) { File.WriteAllText("bin/search-test.log", result); return; }
             try
             {
                 var html = Workshop.Fetch(Workshop.Url(1, "trend", "nature", new[] { "Everyone" })).GetAwaiter().GetResult();

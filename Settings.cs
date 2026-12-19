@@ -12,7 +12,7 @@ using System.Windows.Controls;
 
 public partial class App
 {
-    static string Caption(string zh, string en) { return Strings.English ? en : zh; }
+    static string Caption(string zh, string en) { return Languages.Text(zh, Strings.English ? en : zh); }
     static string OfflineHint() { return Caption("请在设置中关闭离线模式。", "Turn off offline mode in Settings."); }
     static string StartupFile { get { return Path.Combine(Workshop.Data, "startup.txt"); } }
     static readonly Version CurrentVersion = Assembly.GetExecutingAssembly().GetName().Version;
@@ -111,6 +111,8 @@ public partial class App
         if (first || offline != Workshop.Offline || english != Strings.English || root != Workshop.Root || proxy != Text("Proxy"))
             await Load(1);
         else BeginWarm();
+        if (route == "diagnostics") OpenDiagnostics();
+        if (route == "data") OpenDataTools();
         if (route == "cache") await Center(true);
         if (route == "lists") B("Lists").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
@@ -187,10 +189,12 @@ public partial class App
         });
 
         var net = Section(body, Caption("网络与更新", "Network and updates"));
+        var automatic = new CheckBox { Content = Caption("启动时检查 GitHub 正式版（每天至多一次）", "Check GitHub releases at startup (once daily)"), IsChecked = AutoEnabled() };
+        net.Children.Add(automatic);
         var proxy = new TextBox { Text = Text("Proxy"), ToolTip = Get<TextBox>("Proxy").ToolTip };
         net.Children.Add(Note(Caption("工坊 HTTP 代理（可选，仅本次使用）", "Workshop HTTP proxy (optional, session only)")));
         net.Children.Add(proxy);
-        var report = Note(Caption("点击检测才会访问 Steam 或 GitHub。", "Checks contact Steam or GitHub only on request."));
+        var report = Note(Caption("自动检查默认关闭，离线时跳过。不会自动安装。", "Automatic checks are opt-in, skipped offline and never install software."));
         var probes = Buttons(net);
         var check = ToolButton(probes, Caption("测试工坊连接", "Test Workshop"), () => {});
         var updates = ToolButton(probes, Caption("检查更新", "Check updates"), () => {});
@@ -200,6 +204,7 @@ public partial class App
         Action permissions = () =>
         {
             bool allowed = !Workshop.Offline && startup.SelectedIndex != 2;
+            automatic.IsEnabled = startup.SelectedIndex != 2;
             check.IsEnabled = updates.IsEnabled = allowed && !checking;
             releases.IsEnabled = proxy.IsEnabled = allowed;
             install.IsEnabled = allowed && !File.Exists(Workshop.Cmd);
@@ -228,6 +233,8 @@ public partial class App
         {
             var tools = Section(body, Caption("本机数据", "Local data"));
             var actions = Buttons(tools);
+            ToolButton(actions, Caption("数据与备份", "Data & backups"), () => { navigate("data"); dialog.Close(); });
+            ToolButton(actions, Caption("诊断报告", "Diagnostics"), () => { navigate("diagnostics"); dialog.Close(); });
             foreach (var key in new[] { "cache", "lists" })
                 ToolButton(actions, Strings.T(key == "cache" ? "缓存管理" : "壁纸清单"), () => { navigate(key); dialog.Close(); });
             ToolButton(actions, Caption("打开数据目录", "Open data folder"), () => OpenDir(Workshop.Data));
@@ -239,6 +246,8 @@ public partial class App
                 using (Workshop.Client(proxy.Text.Trim())) { }
                 Get<TextBox>("Proxy").Text = proxy.Text.Trim();
             }
+            if (automatic.IsChecked == true || AutoEnabled())
+                SaveFolderJson(UpdatePolicyFile, new UpdatePolicy { Enabled = automatic.IsChecked == true, Last = ReadPolicy().Last });
             navigate("save");
             dialog.Close();
         });
@@ -268,18 +277,10 @@ public partial class App
         if (Workshop.Offline) return OfflineHint();
         if (github)
         {
-            using (var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
-            using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12) })
-            using (var request = new HttpRequestMessage(HttpMethod.Head, ReleasePage + "/latest"))
-            using (var response = await client.SendAsync(request, token))
-            {
-                if ((int)response.StatusCode != 302 && (int)response.StatusCode != 301)
-                    throw new HttpRequestException("GitHub HTTP " + (int)response.StatusCode);
-                var latest = PublishedVersion(response.Headers.Location);
-                return latest > CurrentVersion ?
+            var latest = await LatestRelease(token);
+            return latest > CurrentVersion ?
                     Caption("发现新版本，请前往 GitHub 下载。", "New release on GitHub: ") + latest :
                     Caption("没有更新版本。当前公开版 ", "No newer release. Latest public version: ") + latest;
-            }
         }
         using (var client = Workshop.Client(proxy))
         using (var response = await client.GetAsync("https://steamcommunity.com/workshop/browse/?appid=431960", token))

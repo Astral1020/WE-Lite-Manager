@@ -4,7 +4,13 @@
 
 Issues and pull requests are welcome in English or Chinese. Search existing discussions first. For security concerns, read [SECURITY.md](SECURITY.md).
 
+遇到问题请先阅读[故障排查](TROUBLESHOOTING.md)。诊断报告可选，公开前请逐行检查。使用模拟数据描述复现步骤。
+
+Start with [troubleshooting](TROUBLESHOOTING.md). Diagnostics are optional. Review each line before sharing and reproduce with dummy data.
+
 ## 构建与自检 · Build and test
+
+自动化检查和发布流程见 [BUILD.md](BUILD.md)。See [BUILD.md](BUILD.md) for automated checks and packaging.
 
 在 Windows x64 上使用 .NET Framework 4.8 和 WPF。建议选择较短的检出路径。关闭正在使用的开发版，在仓库根目录打开 PowerShell。
 
@@ -19,7 +25,7 @@ if ($test.ExitCode -ne 0) { throw 'See bin/paging.log' }
 | 参数 · Flag | 检查内容 · Coverage |
 | --- | --- |
 | `--paging` | 模拟队列、进度、分页、预加载和账号设置 · Simulated queue, progress, paging, preloading and login preferences |
-| `--fit` | 适配、清单、SteamCMD 安装保护 · Screen fit, manifests and installer safeguards |
+| `--fit` | 适配、清单、备份回滚、诊断脱敏和安装保护 · Screen fit, manifests, rollback, diagnostic privacy and installer safeguards |
 | `--library` | 设置与离线保护，临时目录导入和删除 · Settings, offline guards, import and removal in temporary folders |
 | `--layout` | 使用已安装的 WE 内置壁纸生成布局截图 · Renders layouts using installed WE built-in wallpapers |
 | `--check-search` | 合成样本及公开工坊连接尝试 · Synthetic fixture and a live Workshop search attempt |
@@ -31,6 +37,8 @@ Run one check at a time. For UI changes, try `-ArgumentList '--layout','--englis
 
 ## 提交改动 · Pull requests
 
+- 修复问题时请补充可复现的回归测试。新增诊断字段只接受固定枚举、布尔值或数值，禁止传入原始日志、异常文本、文件名或用户输入。
+- Include a regression test for bug fixes. Limit diagnostic fields to fixed choices, booleans or numbers. Never pass through raw logs, exception messages, file names or user input.
 - 每个 PR 聚焦一个问题，说明复现方法、改动及已运行和未运行的测试。界面改动请检查两种语言和主题。
 - 使用合成数据。提交前检查 `git diff --cached`，移除个人路径、账号、日志、真实工坊页面、壁纸和第三方程序。请同步更新中英文文档。
 - Keep each PR focused. Describe how to reproduce the issue, what changed and which checks you ran or skipped. Check both languages and theme options for UI changes.

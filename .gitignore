@@ -19,3 +19,6 @@ favorites.json
 /userdata/
 appearance.txt
 startup.txt
+portable.flag
+/Data/
+/portable-data/

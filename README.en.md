@@ -10,6 +10,13 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 > Online browsing contacts the Workshop. Review the [license and platform terms](#license-and-platform-terms) before running it.
 
+## v0.9.0
+
+- Opt into a daily startup check for GitHub releases in Settings. Disabled by default and skipped offline. A notice links to the release page without installing anything.
+- Preview, copy or save an allowlisted report under Settings → Diagnostics. Review before sharing. See [Troubleshooting](TROUBLESHOOTING.md).
+- Close the app and create an empty bin/portable.flag to use bin/Data. Keep this directory private, including SteamCMD sessions. Remove the flag to switch back. No files are moved. Data & backups transfers language, theme, card size and ranking preferences on next launch. It excludes accounts, favorites, history, jobs, paths and wallpapers.
+- Added [language packs](languages/README.md) with a partial Spanish example. Windows offline build, tests, packaging and manual release automation are documented in [BUILD.md](BUILD.md).
+
 ## v0.8.0
 
 - Pending and failed downloads persist in queue.json. Choose Resume queue after restart. Files may download again. To exit early, pause and wait for the current task to finish. A new SteamCMD log indication of network failure triggers one retry after four seconds. Resolve login, permission and ambiguous errors manually. Keep task IDs, titles, sizes and flags private.
@@ -85,7 +92,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.8.0/SteamBootstrap.cs) for v0.8.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.9.0/SteamBootstrap.cs) for v0.9.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

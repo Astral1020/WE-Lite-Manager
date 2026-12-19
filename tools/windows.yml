@@ -1,0 +1,88 @@
+name: Windows build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "New stable version, for example v1.2.3"
+        required: true
+        type: string
+      publish:
+        description: "Publish the tested main commit as a public GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    outputs:
+      tag: ${{ steps.package.outputs.tag }}
+      hash: ${{ steps.package.outputs.hash }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and run offline tests
+        id: package
+        shell: pwsh
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            ./tools/Build-Release.ps1 -Tag $env:REQUESTED_TAG
+          } else {
+            ./tools/Build-Release.ps1
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-x64
+          path: ${{ steps.package.outputs.directory }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && github.repository == 'Astral1020/WE-Lite-Manager'
+    environment: release
+    concurrency: we-lite-public-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-x64
+          path: release
+      - name: Verify digest, target and unused tag, then publish
+        working-directory: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          EXPECTED: ${{ needs.build.outputs.hash }}
+          REQUESTED: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$TAG" == "$REQUESTED" ]]
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          archive="WE-Lite-Manager-$TAG-win-x64.zip"
+          printf '%s  %s\n' "$EXPECTED" "$archive" | sha256sum --check -
+          printf '%s  %s\n' "$EXPECTED" "$archive" | diff -u - SHA256SUMS.txt
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$main" == "$GITHUB_SHA" ]]
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$TAG" <<< "$existing"; then
+            echo 'Tag already exists. Choose a new release version.' >&2
+            exit 1
+          fi
+          gh release create "$TAG" "$archive" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "WE Lite Manager $TAG" --generate-notes

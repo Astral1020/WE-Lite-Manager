@@ -6,7 +6,7 @@ internal static class Strings
     internal static string T(string text)
     {
         string value;
-        return English && text != null && translations.TryGetValue(text, out value) ? value : text;
+        return Languages.Text(text, English && text != null && translations.TryGetValue(text, out value) ? value : text);
     }
 
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>

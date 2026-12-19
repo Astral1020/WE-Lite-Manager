@@ -1,5 +1,17 @@
 # 版本记录 · Changelog
 
+## [v0.9.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.9.0) · 2026-12-19
+
+- 在「设置」中可开启每天首次启动检查 GitHub 正式版。默认关闭，离线跳过。新版本提示仅打开项目发布页，不下载或运行程序。
+- 「设置 → 诊断报告」支持预览、复制和保存白名单信息。请检查后再分享。详见 [排障指南](TROUBLESHOOTING.md)。
+- 退出程序后在 bin 下创建空文件 portable.flag 即可改用 bin/Data。请保管好整个目录，含私人数据与 SteamCMD 会话。删除标志可切回原数据目录。切换不会移动已有数据。「数据与备份」可迁移语言、主题、卡片大小和推荐参数，下次启动生效。账号、收藏、历史、队列、路径和壁纸不在备份内。
+- 新增 [语言包接口](languages/README.md) 和部分西班牙语翻译。提供 Windows 离线构建、测试、打包与手动发布工作流，见 [构建说明](BUILD.md)。
+
+- Opt into a daily startup check for GitHub releases in Settings. Disabled by default and skipped offline. A notice links to the release page without installing anything.
+- Preview, copy or save an allowlisted report under Settings → Diagnostics. Review before sharing. See [Troubleshooting](TROUBLESHOOTING.md).
+- Close the app and create an empty bin/portable.flag to use bin/Data. Keep this directory private, including SteamCMD sessions. Remove the flag to switch back. No files are moved. Data & backups transfers language, theme, card size and ranking preferences on next launch. It excludes accounts, favorites, history, jobs, paths and wallpapers.
+- Added [language packs](languages/README.md) with a partial Spanish example. Windows offline build, tests, packaging and manual release automation are documented in [BUILD.md](BUILD.md).
+
 ## [v0.8.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.8.0) · 2026-12-19
 
 - 下载队列保存未完成和失败的任务，重启后点「继续队列」确认恢复，可能重新下载文件。要中途退出可先暂停并等当前项结束。检测到 SteamCMD 新日志提示网络故障时，4 秒后自动重试一次。登录、权限和未知错误需人工处理。queue.json 保存 ID、标题、大小和任务标记，请勿公开本地数据。
