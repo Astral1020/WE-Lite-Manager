@@ -10,6 +10,12 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 > Online browsing contacts the Workshop. Review the [license and platform terms](#license-and-platform-terms) before running it.
 
+## v0.7.0
+
+- Double-click a card to enlarge its preview and use arrow keys within the page. Resize cards with the slider. Opt into animated Workshop GIF previews under Ranking. Static, unsupported or oversized previews may use thumbnails. No wallpaper download is needed.
+- Hover over a score for its breakdown. Adjust the weights for aspect ratio, resolution, retained area, file size and community rating. Optionally rank the current page. Unknown factors receive 50 points and fully unknown items are unscored. File size measures storage only.
+- Browse tools includes presets and Workshop blocks for items, available creator IDs and keywords. The last 100 visited titles and IDs are stored locally in browse.json by default. Clear or disable history at any time. Same-tab position and filter restoration can be disabled. Complex online restores ask first.
+
 ## v0.6.0
 
 - Choose a display to follow the window, target a connected monitor or enter custom dimensions. The setting in display-target.txt affects filtering and previews only. A disconnected target falls back to the window. Reselect if Windows renumbers monitors.
@@ -73,7 +79,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.6.0/SteamBootstrap.cs) for v0.6.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.7.0/SteamBootstrap.cs) for v0.7.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

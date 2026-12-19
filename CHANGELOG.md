@@ -1,5 +1,15 @@
 # 版本记录 · Changelog
 
+## [v0.7.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.7.0) · 2026-12-19
+
+- 双击卡片打开大图，左右键切换本页作品。拖动滑块调整卡片大小。「智能推荐」中可开启悬停播放工坊 GIF，默认关闭。只加载预览，静态、过大或不支持的预览保留缩略图。
+- 推荐分由比例、清晰度、画面保留面积、文件大小和社区评分加权计算。悬停分数查看依据，权重可调，可选按分数排列当前页。未知项按 50 分计算，全部未知显示横线。文件大小仅代表存储成本。
+- 「浏览工具」可保存筛选预设，屏蔽工坊作品、作者和关键词。作者屏蔽需要作品含作者 ID。默认在本机 browse.json 记录最近 100 项的标题和 ID，可清空或关闭。默认恢复相同启动页的筛选和位置，复杂在线查询会先确认，可关闭恢复。
+
+- Double-click a card to enlarge its preview and use arrow keys within the page. Resize cards with the slider. Opt into animated Workshop GIF previews under Ranking. Static, unsupported or oversized previews may use thumbnails. No wallpaper download is needed.
+- Hover over a score for its breakdown. Adjust the weights for aspect ratio, resolution, retained area, file size and community rating. Optionally rank the current page. Unknown factors receive 50 points and fully unknown items are unscored. File size measures storage only.
+- Browse tools includes presets and Workshop blocks for items, available creator IDs and keywords. The last 100 visited titles and IDs are stored locally in browse.json by default. Clear or disable history at any time. Same-tab position and filter restoration can be disabled. Complex online restores ask first.
+
 ## [v0.6.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.6.0) · 2026-12-19
 
 - 「选择目标屏幕」支持跟随窗口、选择已连接的显示器和自定义分辨率。选择保存在 display-target.txt，只影响筛选和预览。目标断开时暂时跟随窗口，Windows 重新编号后可能需要重选。

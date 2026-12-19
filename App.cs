@@ -158,6 +158,8 @@ public partial class App
         InitCenters(test);
         InitPreferences();
         InitDownloads();
+        InitGallery(test);
+        InitRanking(test);
         InitLibrary();
         if (!test)
             ReadName();
@@ -371,6 +373,7 @@ public partial class App
             }
         };
         Select(null, null);
+        InitBrowse(test);
     }
 
     async Task Search()
@@ -513,6 +516,7 @@ public partial class App
                 Card(w, version);
         }
 
+        RankPage();
         page = requested;
         ScanProgress(data, page);
         T("Page").Text = Strings.T("第 ") + page + Strings.T(" 页") + (data.End ? Strings.T(" / 共 ") + data.LastPage + Strings.T(" 页") : "") + "   ·   " + pics.Count + Strings.T(" 张");
@@ -606,7 +610,7 @@ public partial class App
                 int.TryParse(Text("Limit"), out max);
                 bool hide = On("Hide");
                 var excluded = Text("Exclude").Split(',', '，').Select(x => x.Trim()).Where(x => x != "").ToArray();
-                Func<Wall, bool> allowed = x => (age == "" || x.Tags.Contains(age, StringComparer.OrdinalIgnoreCase)) && (max <= 0 || x.Bytes <= max * 1048576L) && (!hide || !Workshop.Has(x.Id)) && !excluded.Any(t => (x.Title + " " + String.Join(" ", x.Tags)).IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
+                Func<Wall, bool> allowed = x => !Blocked(x) && (age == "" || x.Tags.Contains(age, StringComparer.OrdinalIgnoreCase)) && (max <= 0 || x.Bytes <= max * 1048576L) && (!hide || !Workshop.Has(x.Id)) && !excluded.Any(t => (x.Title + " " + String.Join(" ", x.Tags)).IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
                 offlineFallback = () => Workshop.Cached().Where(w => Workshop.Matches(w, q, tags) && allowed(w)).ToList();
                 if (!Workshop.Offline && !On("OnlyCache"))
                 {
@@ -689,6 +693,7 @@ public partial class App
         B("Next").IsEnabled = page < pages;
         foreach (var w in items)
             Card(w, version);
+        RankPage();
         UpdateMarks();
         BeginWarm();
         if (mode == "Offline")
@@ -723,7 +728,7 @@ public partial class App
         var panel = Get<WrapPanel>("Cards");
         if (panel.ActualWidth < 1)
             return;
-        int columns = Math.Max(1, (int)((panel.ActualWidth + 10) / 194));
+        int columns = Math.Max(1, (int)((panel.ActualWidth + 10) / ranking.Width));
         panel.ItemWidth = Math.Floor(panel.ActualWidth / columns);
         foreach (var image in pics.Values)
             image.Height = Math.Max(64, Math.Floor((panel.ItemWidth - 14) * 9 / 16));
@@ -745,6 +750,11 @@ public partial class App
         };
         cover.Children.Add(image);
         cover.Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Background = ColorOf("#E5101824"), CornerRadius = new CornerRadius(5), Margin = new Thickness(7), Padding = new Thickness(7, 3, 7, 3), ToolTip = fit.Reason, Child = new TextBlock { Text = fit.Label, Foreground = ColorOf(fit.Color), FontSize = 11, FontWeight = FontWeights.SemiBold } });
+        string explanation;
+        string score = ScoreText(w, fit, out explanation);
+        cover.Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
+            Background = ColorOf("#E5101824"), CornerRadius = new CornerRadius(5), Margin = new Thickness(7), Padding = new Thickness(7,3,7,3),
+            ToolTip = explanation, Child = new TextBlock { Text = score, Foreground = ColorOf("#FFD08A"), FontSize = 11, FontWeight = FontWeights.Bold } });
         if (mode == "Offline") MakeMark(cover, w);
         else MakeDownloadPick(cover, w);
         content.Children.Add(cover);
@@ -766,8 +776,11 @@ public partial class App
             },
             Cursor = System.Windows.Input.Cursors.Hand
         };
+        tile.Tag = w;
+        WireGallery(w, tile, image);
         tile.MouseLeftButtonUp += delegate
         {
+            RememberVisit(w);
             Select(w, tile);
         };
         Get<WrapPanel>("Cards").Children.Add(tile);

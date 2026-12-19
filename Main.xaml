@@ -344,6 +344,12 @@
         </StackPanel>
         <TextBlock Name="Page" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" />
       </DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="5,0,6,6">
+        <Button Name="BrowseTools" Content="浏览工具" Padding="8,4" Margin="0,0,6,0" />
+        <Button Name="Ranking" Content="智能推荐" Padding="8,4" Margin="0,0,12,0" />
+        <TextBlock Text="卡片大小" VerticalAlignment="Center" Margin="0,0,7,0" FontSize="12" />
+        <Slider Name="TileWidth" Minimum="150" Maximum="360" Value="194" VerticalAlignment="Center" />
+      </DockPanel>
       <Grid DockPanel.Dock="Top" Margin="5,1,6,4">
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="155"/></Grid.ColumnDefinitions>
         <Button Name="TargetDisplay" Content="选择目标屏幕" Margin="0,0,8,0" Padding="5,4"/>

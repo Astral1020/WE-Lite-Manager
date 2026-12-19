@@ -50,7 +50,7 @@ public partial class App
         if (saved < 0) { await Preferences(true); return; }
         SetStartup(saved);
         mode = launchMode == 0 ? "Online" : "Offline";
-        await Load(1);
+        await RestoreBrowse();
     }
 
     void SetStartup(int value)

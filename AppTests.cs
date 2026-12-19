@@ -14,6 +14,9 @@ public partial class App
         if (Get<ComboBox>("ResourceFilter").SelectedItem.ToString() != Caption("不限资源", "All resources") ||
             Get<ComboBox>("VideoFilter").SelectedItem.ToString() != Caption("不限视频参数", "Any video settings"))
             throw new Exception("Filter language");
+        CheckRanking();
+        CheckBrowse();
+        CheckGallery();
         VideoInfo.Check();
         CheckDisplayPreview();
         ResourceFilter.Check();

@@ -15,6 +15,8 @@ public class Wall
     [ScriptIgnore]
     public LocalEntry Local { get; set; }
     internal VideoInfo Video;
+    public string AuthorId { get; set; }
+    public int Stars { get; set; }
     public string SizeSource { get; set; }
     public string Id { get; set; }
     public string Title { get; set; }
@@ -83,7 +85,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.6");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.7");
         return client;
     }
 
@@ -246,7 +248,10 @@ public static class Workshop
                 if (tags.Contains("Application") || tags.Contains("Asset"))
                     continue;
                 string res = tags.FirstOrDefault(t => t.Contains(" x ")) ?? "";
-                list.Add(new Wall { Id = id, Image = S(m, "preview_url"), Title = S(m, "title"), Description = S(m, "short_description"), Tags = tags, Bytes = size, Info = String.Format("{0:0.#} MB   ·   {1}   {2}   ★ {3}", size / 1048576d, tags.FirstOrDefault(), res, S(m, "star_rating")) });
+                int rating;
+                Int32.TryParse(S(m, "star_rating"), out rating);
+                string creator = S(m, "creator");
+                list.Add(new Wall { Id = id, AuthorId = Valid(creator) ? creator : null, Stars = rating, Image = S(m, "preview_url"), Title = S(m, "title"), Description = S(m, "short_description"), Tags = tags, Bytes = size, Info = String.Format("{0:0.#} MB   ·   {1}   {2}   ★ {3}", size / 1048576d, tags.FirstOrDefault(), res, S(m, "star_rating")) });
             }
 
             return list;

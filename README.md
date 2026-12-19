@@ -8,6 +8,12 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 
 > 在线浏览会访问工坊，使用前请阅读[许可与平台条款](#许可与平台条款)。
 
+## v0.7.0
+
+- 双击卡片打开大图，左右键切换本页作品。拖动滑块调整卡片大小。「智能推荐」中可开启悬停播放工坊 GIF，默认关闭。只加载预览，静态、过大或不支持的预览保留缩略图。
+- 推荐分由比例、清晰度、画面保留面积、文件大小和社区评分加权计算。悬停分数查看依据，权重可调，可选按分数排列当前页。未知项按 50 分计算，全部未知显示横线。文件大小仅代表存储成本。
+- 「浏览工具」可保存筛选预设，屏蔽工坊作品、作者和关键词。作者屏蔽需要作品含作者 ID。默认在本机 browse.json 记录最近 100 项的标题和 ID，可清空或关闭。默认恢复相同启动页的筛选和位置，复杂在线查询会先确认，可关闭恢复。
+
 ## v0.6.0
 
 - 「选择目标屏幕」支持跟随窗口、选择已连接的显示器和自定义分辨率。选择保存在 display-target.txt，只影响筛选和预览。目标断开时暂时跟随窗口，Windows 重新编号后可能需要重选。
@@ -71,7 +77,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.6.0 的 [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.6.0/SteamBootstrap.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
+Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.7.0 的 [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.7.0/SteamBootstrap.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
