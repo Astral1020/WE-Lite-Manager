@@ -70,7 +70,7 @@ public static class LocalStore
             throw new IOException(Strings.T("已跳过链接目录或文件。"));
     }
 
-    static long Size(DirectoryInfo dir)
+    internal static long Size(DirectoryInfo dir)
     {
         Plain(dir);
         long bytes = 0;
@@ -185,7 +185,7 @@ public static class LocalStore
         }
     }
 
-    static void CompareTree(DirectoryInfo source, DirectoryInfo dest, List<FileSystemInfo> verified)
+    internal static void CompareTree(DirectoryInfo source, DirectoryInfo dest, List<FileSystemInfo> verified)
     {
         Plain(source);
         Plain(dest);
@@ -266,7 +266,12 @@ public static class LocalStore
         return m != null && m.TryGetValue(key, out o) ? o as Map : null;
     }
 
-    static Dictionary<string, string> InUse()
+    internal static bool IsInUse(string path)
+    {
+        return InUse(true).ContainsKey(Path.GetFullPath(path));
+    }
+
+    static Dictionary<string, string> InUse(bool strict = false)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -307,6 +312,8 @@ public static class LocalStore
         }
         catch (Exception)
         {
+            if (strict && File.Exists(Path.Combine(Workshop.Root, "config.json")))
+                throw new IOException(Strings.English ? "Cannot verify active wallpapers. Retry when WE has finished saving." : "无法验证正在使用的壁纸，请等待 WE 保存设置后重试。");
             // WE 保存设置时可能暂时锁定配置文件。
         }
 

@@ -193,6 +193,11 @@ public partial class App
             return;
         var e = w.Local;
         bool editable = CanEdit(w);
+        bool imported = editable && !e.Trash && !e.IsCache;
+        Get<UniformGrid>("VersionActions").Visibility = Visible(imported);
+        bool available = imported && !busy && !editing && !Pending(w.Id) && e.Usage == null;
+        B("UpdateItem").IsEnabled = available && !Workshop.Offline;
+        B("RollbackItem").IsEnabled = available && VersionStore.HasBackup(w.Id);
         T("Meta").Text = e.Label + " · " + LocalStore.Format(w.Bytes) + " · " + e.Date.ToLocalTime().ToString("yyyy-MM-dd");
         T("Tags").Text = (editable ? "ID " + w.Id + "   ·   " : "") + String.Join("  /  ", w.Tags.Take(8));
         B("RemoveLocal").Visibility = B("LocalLink").Visibility = B("CopyId").Visibility = Visible(editable);

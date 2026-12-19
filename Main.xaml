@@ -252,6 +252,7 @@
             <ComboBox Name="VideoFilter" />
             <TextBlock Style="{StaticResource hint}" Text="排序" />
             <ComboBox Name="LocalSort" />
+            <Button Name="StorageTools" Content="存储管理" />
             <Button Name="CheckUpdates" Content="检查壁纸更新" />
             <Button Name="RefreshLocal" Content="重新扫描" Margin="0,10,0,8" />
             <TextBlock Name="LocalHelp" FontSize="12" Foreground="{DynamicResource InkA8BACF}" TextWrapping="Wrap" LineHeight="19" />
@@ -325,6 +326,10 @@
             <UniformGrid Columns="2">
               <Button Name="LocalLink" Content="原作页面" Padding="5,7" />
               <Button Name="CopyId" Content="复制 ID" Padding="5,7" />
+            </UniformGrid>
+            <UniformGrid Columns="2" Name="VersionActions" Visibility="Collapsed">
+              <Button Name="UpdateItem" Content="备份并更新" Padding="4,7" />
+              <Button Name="RollbackItem" Content="回滚" Padding="4,7" />
             </UniformGrid>
             <Button Name="RemoveLocal" Content="移到回收站" Foreground="{DynamicResource InkFFBCB5}" Background="{DynamicResource Ink412A34}" />
           </StackPanel>

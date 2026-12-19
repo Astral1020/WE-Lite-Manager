@@ -122,10 +122,15 @@ public partial class App
         }
         else ApplyBrowse(last);
         var pending = Load(last.Page);
-        int version = epoch;
+        // The local scan builds its cards in a separate render pass after the worker returns.
+        int version = epoch + (mode == "Offline" && !pending.IsCompleted ? 1 : 0);
         await pending;
-        if (epoch == version && page == last.Page)
-            Get<ScrollViewer>("Scroll").ScrollToVerticalOffset(last.Offset);
+        if (epoch == version && page == last.Page && mode == last.Mode)
+        {
+            var scroll = Get<ScrollViewer>("Scroll");
+            scroll.UpdateLayout();
+            scroll.ScrollToVerticalOffset(last.Offset);
+        }
     }
 
     void SaveBrowse()

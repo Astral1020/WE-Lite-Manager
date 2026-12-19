@@ -158,6 +158,8 @@ public partial class App
         InitCenters(test);
         InitPreferences();
         InitDownloads();
+        InitStorage(test);
+        InitVersions();
         InitGallery(test);
         InitRanking(test);
         InitLibrary();
@@ -366,7 +368,7 @@ public partial class App
         };
         win.Closing += (s, e) =>
         {
-            if (busy || editing)
+            if ((busy && !(paused && currentJob == null && queueFile != null && !queueWarning)) || editing)
             {
                 e.Cancel = true;
                 Status(busy ? Caption("请在下载队列取消剩余任务，或等待导入完成。", "Cancel pending tasks in Downloads or wait for import to finish.") : Strings.T("请先等待当前操作结束。"));
@@ -374,6 +376,7 @@ public partial class App
         };
         Select(null, null);
         InitBrowse(test);
+        if (!test) RestoreJobs();
     }
 
     async Task Search()

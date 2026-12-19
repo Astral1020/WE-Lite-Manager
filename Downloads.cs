@@ -17,7 +17,7 @@ public partial class App
         internal Stage State;
         internal string Detail = "";
         internal double? Percent;
-        internal bool CancelRequested;
+        internal bool CancelRequested, Update;
         internal Process Child;
         internal bool Active { get { return State == Stage.Waiting || State == Stage.Preparing || State == Stage.Steam || State == Stage.Importing; } }
         internal bool Retryable { get { return State == Stage.Failed || State == Stage.Canceled; } }
@@ -74,7 +74,7 @@ public partial class App
                     "\n\nSign in only in the SteamCMD window. You may need to sign back into Steam. Imported downloads are cleared from the cache. Subscriptions stay unchanged.");
             if (MessageBox.Show(prompt, Strings.T("确认下载"), MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
             Enqueue(MissingJobs(batch));
-            if (!busy && jobs.Any(j => j.Active)) StartQueue();
+            if (!busy && !paused && jobs.Any(j => j.Active)) StartQueue();
             if (refreshDownloads == null && jobs.Any(j => j.Active)) ShowDownloads();
         }
         catch (Exception e) { ShowError(e); }
@@ -97,8 +97,10 @@ public partial class App
 
     void NotifyQueue()
     {
+        PersistJobs();
         int count = jobs.Count(j => j.Active);
-        B("Downloads").Content = Strings.T("下载队列") + (count == 0 ? "" : "  " + count);
+        if (!busy && count == 0) paused = false;
+        B("Downloads").Content = Strings.T("下载队列") + (count == 0 ? (jobs.Any(j => j.State == Stage.Failed) ? "  !" : "") : "  " + count);
         B("Downloads").ToolTip = currentJob != null && currentJob.Active ? currentJob.Item.Title : QueueSummary();
         B("Account").IsEnabled = !busy;
         foreach (var pick in downloadPicks)
@@ -133,13 +135,13 @@ public partial class App
                 currentJob = job;
                 try
                 {
-                    if (Workshop.Has(job.Item.Id))
+                    if (!job.Update && Workshop.Has(job.Item.Id))
                     {
                         SetStage(job, Stage.Skipped, Strings.T("已经导入"));
                         continue;
                     }
                     SetStage(job, Stage.Preparing);
-                    var result = await transfer(job);
+                    var result = await WithRetry(job, transfer);
                     SetStage(job, job.CancelRequested ? Stage.Canceled : Stage.Done, result);
                     failures = 0;
                 }
@@ -150,7 +152,7 @@ public partial class App
                     else
                     {
                         if (++failures >= 3 && jobs.Any(j => j.State == Stage.Waiting)) paused = true;
-                        SetStage(job, Stage.Failed, e.GetBaseException().Message);
+                        SetStage(job, Stage.Failed, e.Message);
                     }
                 }
                 finally { currentJob = null; }
@@ -212,6 +214,7 @@ public partial class App
                 WorkingDirectory = dir,
                 UseShellExecute = true
             };
+            var trace = new TransferLog(dir);
             using (var child = Process.Start(info))
             {
                 if (child == null) throw new IOException(Caption("SteamCMD 未启动。", "SteamCMD did not start."));
@@ -232,12 +235,12 @@ public partial class App
                     await exit;
                     CheckCanceled(job);
                     if (child.ExitCode != 0 || !File.Exists(Path.Combine(source, "project.json")))
-                        throw new IOException(Strings.T("未完成下载，请检查登录、作品权限和 SteamCMD 日志。"));
+                        throw trace.Failure();
                 }
                 finally { job.Child = null; }
             }
             SetStage(job, Stage.Importing);
-            return await Task.Run(() => LocalStore.ImportDownload(id));
+            return await Task.Run(() => job.Update ? VersionStore.Replace(id) : LocalStore.ImportDownload(id));
         }
     }
 }

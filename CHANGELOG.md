@@ -1,5 +1,18 @@
 # 版本记录 · Changelog
 
+## [v0.8.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.8.0) · 2026-12-19
+
+- 下载队列保存未完成和失败的任务，重启后点「继续队列」确认恢复，可能重新下载文件。要中途退出可先暂停并等当前项结束。检测到 SteamCMD 新日志提示网络故障时，4 秒后自动重试一次。登录、权限和未知错误需人工处理。queue.json 保存 ID、标题、大小和任务标记，请勿公开本地数据。
+- 在「本机壁纸」选中未使用的已导入项目，点击「备份并更新」重新下载。更新前保留旧版到 projects/.we-lite-versions。回滚交换最近的备份与当前版本。更新中断后请先核对版本，再单独确认。备份占用额外空间，不自动删除。
+- 「本机壁纸 → 存储管理」显示占用，按完整目录和 SHA-256 查重，只列出结果。缩略图缓存默认 128 MB，自动清理最早的条目，可关闭或调整。选择本地驱动器目录后可归档到 WE-Lite-Archive，复制校验保留原件。可向 WE 发送直接应用可信存档的请求或恢复到原库，已有 ID 不覆盖。默认下载导入位置不变。
+
+- Pending and failed downloads persist in queue.json. Choose Resume queue after restart. Files may download again. To exit early, pause and wait for the current task to finish. A new SteamCMD log indication of network failure triggers one retry after four seconds. Resolve login, permission and ambiguous errors manually. Keep task IDs, titles, sizes and flags private.
+- In Library, select an unused imported item and choose Update to download again. The previous version is saved under projects/.we-lite-versions. Roll back swaps the latest backup with the current version. Review interrupted updates before retrying individually. Backups consume additional space and are retained.
+- Library → Storage shows usage and finds exact duplicates by folder structure and SHA-256 without deleting them. The 128 MB thumbnail cache evicts oldest entries first and can be adjusted or disabled. Choose a local folder for verified WE-Lite-Archive copies. Originals remain in place. Request playback from a trusted archive or restore it without overwriting existing IDs. Default imports still use the original library.
+
+- 修复本机库异步扫描后滚动位置未还原的问题。
+- Fixed scroll restoration after an asynchronous library scan.
+
 ## [v0.7.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.7.0) · 2026-12-19
 
 - 双击卡片打开大图，左右键切换本页作品。拖动滑块调整卡片大小。「智能推荐」中可开启悬停播放工坊 GIF，默认关闭。只加载预览，静态、过大或不支持的预览保留缩略图。

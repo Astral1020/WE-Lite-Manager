@@ -64,6 +64,21 @@ public partial class App
                 await Load(1);
                 if (localRows == null || localRows.Count != 36 || pics.Count != 30 || pages != 2)
                     throw new Exception("Inventory " + T("Status").Text);
+                var layout = (DockPanel)win.Content;
+                Action arrange = () => {
+                    var size = new Size(1000, 650);
+                    layout.Measure(size);
+                    layout.Arrange(new Rect(size));
+                    layout.UpdateLayout();
+                };
+                arrange();
+                browse.Last = Snapshot(null);
+                browse.Last.Offset = 120;
+                await RestoreBrowse();
+                arrange();
+                if (Get<ScrollViewer>("Scroll").VerticalOffset < 100)
+                    throw new Exception("Local scroll restoration");
+                log.Add("PASS local scroll restoration");
                 Get<ComboBox>("LocalSort").SelectedIndex = 1;
                 if (selected.Bytes != candidates.Max(x => x.Bytes))
                     throw new Exception("Sort");

@@ -103,8 +103,7 @@ public partial class App
             var actions = Buttons(header);
             ToolButton(actions, paused ? Caption("继续队列", "Resume queue") : Caption("本项完成后暂停", "Pause after item"), () =>
             {
-                paused = !paused;
-                refreshDownloads();
+                TogglePause();
             }, waiting.Length > 0);
             ToolButton(actions, Caption("取消等待项", "Cancel waiting"), () =>
             {
@@ -114,13 +113,15 @@ public partial class App
                 NotifyQueue();
             }, waiting.Length > 0);
             ToolButton(actions, Caption("重试失败项", "Retry failed"), () =>
-                QueueItems(jobs.Where(j => j.State == Stage.Failed).Select(j => j.Item)),
-                !Workshop.Offline && jobs.Any(j => j.State == Stage.Failed));
+                QueueItems(jobs.Where(j => !j.Update && j.State == Stage.Failed).Select(j => j.Item)),
+                !Workshop.Offline && jobs.Any(j => !j.Update && j.State == Stage.Failed));
             ToolButton(actions, Caption("清除记录", "Clear history"), () =>
             {
                 jobs.RemoveAll(j => !j.Active);
                 NotifyQueue();
             }, jobs.Any(j => !j.Active));
+            if (queueWarning)
+                header.Children.Add(Note(Caption("队列保存不可用，请检查 queue.json。", "Queue storage unavailable. Check queue.json."), "#FFD08A"));
             if (paused)
                 header.Children.Add(Note(Caption("等待项已暂停。连续失败三次也会暂停队列。", "Queue paused. Three consecutive failures also pause it."), "#FFD08A"));
             if (jobs.Count == 0)
@@ -164,12 +165,12 @@ public partial class App
             }
             foreach (var job in rows.Skip(pageIndex * limit).Take(limit))
             {
-                var item = Section(body, job.Item.Title);
+                var item = Section(body, (job.Update ? Caption("更新 · ", "Update · ") : "") + job.Item.Title);
                 item.Children.Add(Note(StageTitle(job) + "   ·   " + job.Item.Id + "   ·   " +
                     (job.Item.Bytes > 0 ? LocalStore.Format(job.Item.Bytes) : Caption("大小未知", "Size unknown"))));
                 if (job.Detail != "") item.Children.Add(Note(job.Detail, job.State == Stage.Failed ? "#FFBCB5" : "#B4C5DB"));
                 if (job.Retryable)
-                    ToolButton(Buttons(item), Caption("重新加入", "Retry"), () => QueueItems(new[] { job.Item }), !Workshop.Offline);
+                    ToolButton(Buttons(item), Caption("重新加入", "Retry"), () => { if (job.Update) RequestUpdate(job.Item); else QueueItems(new[] { job.Item }); }, !Workshop.Offline && (!job.Update || !busy));
                 else if (job.CanCancel)
                     ToolButton(Buttons(item), Strings.T("取消"), () => Cancel(job));
             }

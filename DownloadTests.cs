@@ -21,6 +21,9 @@ public partial class App
         };
         try
         {
+            CheckQueueRecovery(testRoot);
+            await CheckTransferRecovery(testRoot);
+            log.Add("PASS queue restoration, retry limit, login and permission classification");
             var batch = Enumerable.Range(1, 6).Select(sample).ToList();
             Demo(Workshop.Backup, batch.Last().Id, 64);
             foreach (var item in batch)

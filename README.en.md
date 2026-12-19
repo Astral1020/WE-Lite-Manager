@@ -10,6 +10,12 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 > Online browsing contacts the Workshop. Review the [license and platform terms](#license-and-platform-terms) before running it.
 
+## v0.8.0
+
+- Pending and failed downloads persist in queue.json. Choose Resume queue after restart. Files may download again. To exit early, pause and wait for the current task to finish. A new SteamCMD log indication of network failure triggers one retry after four seconds. Resolve login, permission and ambiguous errors manually. Keep task IDs, titles, sizes and flags private.
+- In Library, select an unused imported item and choose Update to download again. The previous version is saved under projects/.we-lite-versions. Roll back swaps the latest backup with the current version. Review interrupted updates before retrying individually. Backups consume additional space and are retained.
+- Library → Storage shows usage and finds exact duplicates by folder structure and SHA-256 without deleting them. The 128 MB thumbnail cache evicts oldest entries first and can be adjusted or disabled. Choose a local folder for verified WE-Lite-Archive copies. Originals remain in place. Request playback from a trusted archive or restore it without overwriting existing IDs. Default imports still use the original library.
+
 ## v0.7.0
 
 - Double-click a card to enlarge its preview and use arrow keys within the page. Resize cards with the slider. Opt into animated Workshop GIF previews under Ranking. Static, unsupported or oversized previews may use thumbnails. No wallpaper download is needed.
@@ -48,7 +54,7 @@ Check the top-right corner of cards in Workshop or Favorites and choose **Queue 
 - **Confirm and import.** Review the items, count and known size before confirming the batch. SteamCMD processes one item at a time. The manager skips duplicates and imported items and checks free space on both the download and library drives before each task. Unknown sizes limit these checks.
 - **Track progress.** Open **Downloads** at the bottom left. Percentages, file growth rates and remaining times are estimates based on local files. Preallocation, stalled writes and missing sizes can make estimates unavailable. Success requires SteamCMD to exit successfully, file checks to pass and the item to import.
 - **Pause or cancel.** Pause after the current task or cancel waiting items. Canceling an active task stops its SteamCMD process and may leave partial files. The next task continues. Import and verification cannot be interrupted.
-- **Recover.** Three consecutive failures pause pending tasks. Check your account, storage and connectivity, then resume or retry failed items. Retries may download the files again. Closing the panel keeps jobs running. Clearing history does not delete files. Jobs and history last for this session only.
+- **Recover.** Three consecutive failures pause pending tasks. Check your account, storage and connectivity, then resume or retry failed items. Retries may download the files again. Closing the panel keeps jobs running. Clearing history does not delete files. Pending and failed tasks are saved in queue.json. Completed and canceled entries are session-only.
 
 ## Transfer wallpaper lists between PCs
 
@@ -79,7 +85,7 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.7.0/SteamBootstrap.cs) for v0.7.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.8.0/SteamBootstrap.cs) for v0.8.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8

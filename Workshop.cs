@@ -85,7 +85,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.7");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.8");
         return client;
     }
 
@@ -415,7 +415,7 @@ public static class Workshop
         return list;
     }
 
-    static void CheckTree(string source, string dest)
+    internal static void CheckTree(string source, string dest)
     {
         var d = new DirectoryInfo(source);
         if ((d.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -466,18 +466,24 @@ public static class Workshop
         if (String.IsNullOrEmpty(url))
             return null;
         byte[] bytes;
+        bool fetched = false;
         if (Path.IsPathRooted(url))
             bytes = await Task.Run(() => File.ReadAllBytes(url));
         else
         {
-            if (Offline) return null;
             Uri uri = new Uri(url);
             if (uri.Scheme != "https" || !(uri.Host.EndsWith(".steamusercontent.com") || uri.Host.EndsWith(".steamstatic.com")))
                 return null;
-            using (var response = await Net.GetAsync(url + "?imw=480&imh=270&ima=fit", token).ConfigureAwait(false))
+            bytes = await Task.Run(() => StorageThumb.Read(url), token).ConfigureAwait(false);
+            if (bytes == null)
             {
-                response.EnsureSuccessStatusCode();
-                bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                if (Offline) return null;
+                using (var response = await Net.GetAsync(url + "?imw=480&imh=270&ima=fit", token).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                    fetched = true;
+                }
             }
         }
 
@@ -493,6 +499,7 @@ public static class Workshop
             image.Freeze();
         }
 
+        if (fetched) await Task.Run(() => StorageThumb.Save(url, bytes), token).ConfigureAwait(false);
         return image;
     }
 }
