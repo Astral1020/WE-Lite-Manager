@@ -218,6 +218,11 @@
         <TextBlock Name="Status" VerticalAlignment="Center" Margin="0,0,12,0" MaxHeight="42" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource InkB9CDDF}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
+    <Border Name="FolderPane" Visibility="Collapsed" DockPanel.Dock="Left" Width="236" Background="{DynamicResource Ink18202D}" Padding="14,12,5,10">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Name="FoldersPanel" Margin="0,0,8,0"/>
+      </ScrollViewer>
+    </Border>
     <Border Name="LocalPanel" Visibility="Collapsed" DockPanel.Dock="Left" Width="236" Background="{DynamicResource Ink18202D}" Padding="14,12,5,10">
       <DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,4,9,0">
@@ -245,6 +250,7 @@
             <ComboBox Name="LocalType" />
             <TextBlock Style="{StaticResource hint}" Text="排序" />
             <ComboBox Name="LocalSort" />
+            <Button Name="CheckUpdates" Content="检查壁纸更新" />
             <Button Name="RefreshLocal" Content="重新扫描" Margin="0,10,0,8" />
             <TextBlock Name="LocalHelp" FontSize="12" Foreground="{DynamicResource InkA8BACF}" TextWrapping="Wrap" LineHeight="19" />
           </StackPanel>
@@ -309,6 +315,7 @@
             <Button Name="Fav" Content="收藏" />
             <Button Name="Open" Content="原作页面" />
           </UniformGrid>
+          <Button Name="AssignFolder" Content="管理收藏夹" />
           <StackPanel Name="LocalActions" Visibility="Collapsed">
             <TextBlock Name="LocalNote" TextWrapping="Wrap" Foreground="{DynamicResource InkF3C38B}" Margin="2,5" />
             <UniformGrid Columns="2">

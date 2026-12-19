@@ -11,6 +11,8 @@ internal static class Strings
 
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>
     {
+        { "管理收藏夹", "Manage folders" },
+        { "检查壁纸更新", "Check for updates" },
         { "下载队列", "Downloads" },
         { "壁纸清单", "Lists" },
         { "设置", "Settings" },

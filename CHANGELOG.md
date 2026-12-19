@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [v0.5.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.5.0) · 2026-12-19
+
+- 在「本地收藏」新建、重命名或删除收藏夹。选中工坊或已导入作品后，点「管理收藏夹」可同时加入多个分组。删除分组会保留收藏和文件。分组保存在本机的 favorite-folders.json。
+- 在「本机壁纸」点「检查壁纸更新」。确认后仅提交所有已导入作品的数字 ID 到 Steam，按工坊更新时间和本机 project.json 修改时间估算，复制或编辑文件会影响结果。无法查询的项目标为未知。可打开原作页面核对，不会自动下载或替换。离线模式禁用此查询。
+
+- Create, rename and remove folders in Favorites. Use Manage folders on a Workshop or imported item to file it in multiple folders. Removing a folder keeps favorites and files. Membership stays local in favorite-folders.json.
+- Choose Check for updates in the local library. After confirmation, only numeric IDs of all imported items are sent to Steam. The comparison uses the local project.json modification time, so copies and edits can affect results. Unavailable items show as unknown. Review the Workshop page manually. No automatic replacement or downloads. Disabled offline.
+
 ## [v0.4.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.4.0) · 2026-12-19
 
 - 工坊、收藏及清单支持多选加入串行下载队列。可暂停后续任务、取消、重试并检查磁盘空间。

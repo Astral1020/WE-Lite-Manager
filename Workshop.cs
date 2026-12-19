@@ -82,7 +82,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.4");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.5");
         return client;
     }
 

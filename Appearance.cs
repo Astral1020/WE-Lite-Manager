@@ -197,6 +197,7 @@ public partial class App
             CancelScan();
             Strings.English = language.SelectedIndex == 1;
             RefreshCaptions();
+            RefreshFolders();
             T("ScreenInfo").Text = screen.Width > 0 ? Strings.T("当前屏幕  ") + screen : Strings.T("未识别屏幕尺寸");
             UpdateSettingsLabel();
             if (!test) SaveAppearance();

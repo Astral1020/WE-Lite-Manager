@@ -234,7 +234,21 @@ public partial class App
         Choices("Resolution", "所有分辨率;1920 x 1080;2560 x 1440;3840 x 2160;Ultrawide 3440 x 1440;Dual 3840 x 1080;Portrait 1080 x 1920;Dynamic resolution");
         Choices("Genre", "全部题材;风景 | Landscape;自然 | Nature;动漫 | Anime;游戏 | Game;科技 | Technology;抽象 | Abstract;科幻 | Sci-Fi;赛博朋克 | Cyberpunk;像素 | Pixel art;放松 | Relaxing;奇幻 | Fantasy;音乐 | Music;动物 | Animal;车辆 | Vehicle;复古 | Retro");
         if (!test && File.Exists(favoriteFile))
-            stars = new JavaScriptSerializer().Deserialize<List<Wall>>(File.ReadAllText(favoriteFile));
+        {
+            try
+            {
+                stars = new JavaScriptSerializer { MaxJsonLength = 12000000 }.Deserialize<List<Wall>>(File.ReadAllText(favoriteFile));
+                if (stars == null || stars.Any(w => w == null || !Workshop.Valid(w.Id) || w.Tags == null || w.Info == null))
+                    throw new InvalidDataException("favorites.json");
+            }
+            catch (Exception ex)
+            {
+                stars = new List<Wall>();
+                foldersLocked = true;
+                ShowError(ex);
+            }
+        }
+        InitFolders(test);
         foreach (var key in new[]
         {
             "Online",
@@ -304,23 +318,17 @@ public partial class App
             else
                 QueueItems(new[] { item });
         };
-        B("Fav").Click += async delegate
+        B("Fav").Click += delegate
         {
-            try
-            {
-                if (stars.RemoveAll(x => x.Id == selected.Id) == 0)
-                    stars.Add(selected);
-                File.WriteAllText(favoriteFile, new JavaScriptSerializer().Serialize(stars));
-                if (mode == "Saved")
-                    await Load(1);
-                else
-                    Select(selected, active);
-            }
-            catch (Exception e)
-            {
-                ShowError(e);
-            }
+            try { ToggleFavorite(selected); }
+            catch (Exception ex) { ShowError(ex); }
         };
+        B("AssignFolder").Click += delegate
+        {
+            try { AssignFolders(selected); }
+            catch (Exception ex) { ShowError(ex); }
+        };
+        B("CheckUpdates").Click += delegate { ShowUpdates(); };
         B("Open").Click += delegate
         {
             try
@@ -549,7 +557,8 @@ public partial class App
                 B(key).Background = ColorOf(mode == key ? "#286E86" : "#283345");
             Get<DockPanel>("FilterPane").IsEnabled = mode == "Online";
             Get<Border>("LocalPanel").Visibility = Visible(mode == "Offline");
-            Get<Border>("WorkshopPanel").Visibility = Visible(mode != "Offline");
+            Get<Border>("WorkshopPanel").Visibility = Visible(mode == "Online");
+            Get<Border>("FolderPane").Visibility = Visible(mode == "Saved");
             Get<TextBox>("Query").ToolTip = mode == "Offline" ? Strings.T("按名称、标签或作品 ID 搜索本机壁纸") : Strings.T("输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载");
             B("Next").IsEnabled = B("Prev").IsEnabled = false;
             Status(Strings.T("正在读取壁纸…"));
@@ -612,7 +621,7 @@ public partial class App
             }
             else
             {
-                items = stars.ToList();
+                items = FolderItems();
                 items.RemoveAll(x => (x.Title + " " + x.Id).IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0);
             }
 
@@ -769,7 +778,7 @@ public partial class App
                 return;
             ImageSource thumb;
             if (!loadedThumbs.TryGetValue(w, out thumb))
-                thumb = await Workshop.Thumb(w.Image);
+                thumb = await Workshop.Thumb(FavoriteImage(w));
             if (v != epoch)
                 return;
             if (thumb != null)
@@ -813,7 +822,9 @@ public partial class App
         T("Description").Text = w == null ? "" : w.Description;
         Get<Image>("Preview").Source = w == null ? null : pics[w].Source;
         B("Open").IsEnabled = !Workshop.Offline && w != null && Workshop.Valid(w.Id) && w.Project == null;
-        B("Fav").IsEnabled = w != null && w.Project == null;
+        B("AssignFolder").IsEnabled = !foldersLocked && w != null && Workshop.Valid(w.Id) &&
+            (w.Project == null || (w.Local != null && !w.Local.Trash && w.Local.Managed));
+        B("Fav").IsEnabled = !foldersLocked && w != null && w.Project == null;
         B("Fav").Content = w != null && stars.Any(x => x.Id == w.Id) ? Strings.T("取消收藏") : Strings.T("本地收藏");
         bool queued = w != null && Pending(w.Id);
         B("Action").IsEnabled = w != null && !queued && !editing;

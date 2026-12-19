@@ -11,6 +11,8 @@ public partial class App
 {
     void CheckFit()
     {
+        CheckFolders();
+        CheckUpdateResults();
         CheckManifests();
         SteamBootstrap.Check();
         var log = new List<string>
