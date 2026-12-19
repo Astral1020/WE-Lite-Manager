@@ -6,11 +6,36 @@ Browse Wallpaper Engine's public Steam Workshop, find wallpapers that fit your m
 
 The app interface is in Simplified Chinese. The instructions below include the Chinese labels you'll see on screen.
 
+> The app contacts the Workshop on startup. Review the [license and platform terms](#license-and-platform-terms) before running it.
+
 ## Quick start
 
 1. On [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest), open **Assets** and download the file ending in `-win-x64.zip`. Extract the whole archive to a short path on Windows x64 with .NET Framework 4.8.
 2. Run `bin\WE-Lite.exe`. You can browse immediately. To import and apply wallpapers, open **WE 设置** (WE settings) and check or select your existing Wallpaper Engine installation.
-3. To download items, extract [Valve's SteamCMD](https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip) into the `SteamCMD` folder next to `bin`. Check that the file is at `SteamCMD\steamcmd.exe`. The release includes neither SteamCMD nor Wallpaper Engine.
+3. For downloads, follow the SteamCMD instructions below. Neither SteamCMD nor Wallpaper Engine is bundled.
+
+## Get SteamCMD from Valve
+
+SteamCMD is Valve's command-line Steam client. You only need it to download items. Use an account that owns Wallpaper Engine and has permission to access the item.
+
+1. **Start with Valve's documentation.** Open the [SteamCMD page on Valve Developer Community](https://developer.valvesoftware.com/wiki/SteamCMD) and find the Windows ZIP in the download section. You can also follow **SteamCMD page** under **Running** in the [Steamworks documentation](https://partner.steamgames.com/doc/sdk/uploading/distributing_gs?l=english). No server setup is required.
+2. **Check the address.** The [direct Windows ZIP link](https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip) uses `steamcdn-a.akamaihd.net/client/installer/steamcmd.zip`. This file delivery URL may start a download immediately. You don't need a Steam password or Steam Guard code to get the ZIP. If anything looks unfamiliar, check the link through Valve's documentation.
+3. **Extract and verify.** Place the original `steamcmd.exe` in the `SteamCMD` folder alongside `bin`. Before running or updating it, open PowerShell in the folder containing `bin` and run these read-only checks.
+
+~~~powershell
+$file = '.\SteamCMD\steamcmd.exe'
+Get-AuthenticodeSignature -LiteralPath $file |
+    Select-Object Status, @{Name='Signer'; Expression={$_.SignerCertificate.Subject}}
+Get-FileHash -LiteralPath $file -Algorithm SHA256
+~~~
+
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [Workshop.cs](Workshop.cs) for v0.1.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+
+```text
+FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
+```
+
+If the signature is invalid, the publisher differs or the hash doesn't match, stop and check the source and version. Valve may update the installer. Don't bypass the check. The manager checks the original file's hash before copying it to `%LOCALAPPDATA%\WE Lite Manager\SteamCMD`. It reuses an existing copy, which SteamCMD updates itself. The signature check above is manual.
 
 The default installation folder is `%LOCALAPPDATA%\Programs\Wallpaper Engine`. Imported wallpapers go into `projects\backup` under the selected installation.
 
@@ -84,3 +109,11 @@ The search check uses three synthetic records in `tests/fixtures/workshop.html` 
 ## Limitations
 
 Only download content you trust. Import checks reject some executable files and links but cannot guarantee third-party content is safe. Dependencies, collections, private subscriptions, batch downloads and automatic wallpaper updates are unsupported. Steam page changes can break search. Automated tests do not sign into Steam, download real Workshop items or change your desktop.
+
+## License and platform terms
+
+WE Lite Manager is an independent community project unaffiliated with Valve or the developers of Wallpaper Engine. The [MIT License](LICENSE) covers this project's original code, documentation and synthetic fixtures. Keep the copyright and permission notices with copies or substantial portions. Steam, SteamCMD, Wallpaper Engine, trademarks and Workshop items belong to their respective owners. The license grants no rights to third-party content.
+
+- **Automation.** [Section 4 of the Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/?l=english) restricts automated interactions. Violations may result in account or subscription restrictions or termination. The app queries the public Workshop at startup and fetches additional result pages even when preloading is off. It invokes SteamCMD after download confirmation. The project has no specific authorization for these workflows. If you cannot confirm your use is permitted, avoid these features.
+- **Content and backups.** Follow sections 2 and 6 of the agreement and the [Wallpaper Engine Workshop Addendum](https://store.steampowered.com/eula/431960_eula_0). Download and back up only content you have permission to use. Obtain permission before republishing wallpapers, previews or caches. The official guides cover [disabling Steam integration](https://help.wallpaperengine.io/en/steam/ingame.html) and [personal backups](https://help.wallpaperengine.io/en/steam/backup.html). These settings grant no additional rights.
+- **Privacy.** The Steam login name is passed to SteamCMD as a command-line argument and may be visible in local process viewers. Redact account names, personal paths and other private details from logs and screenshots before reporting issues.

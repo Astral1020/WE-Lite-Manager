@@ -4,11 +4,36 @@
 
 Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意工坊作品，通过 SteamCMD 单独下载，并管理本机壁纸和缓存。
 
+> 程序启动时会访问工坊，使用前请阅读[许可与平台条款](#许可与平台条款)。
+
 ## 快速开始
 
 1. 在 [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest) 的 Assets 下选择文件名以 `-win-x64.zip` 结尾的压缩包，完整解压到较短的路径。运行环境为 Windows x64 和 .NET Framework 4.8。
 2. 打开 `bin\WE-Lite.exe` 即可浏览。应用界面为简体中文。使用「WE 设置」检查或选择已安装的 Wallpaper Engine 目录。
-3. 如需下载壁纸，将 [Valve 官方 SteamCMD](https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip) 解压到与 `bin` 同级的 `SteamCMD` 文件夹，确认路径为 `SteamCMD\steamcmd.exe`。发布包不含 Wallpaper Engine 和 SteamCMD。
+3. 下载壁纸还需单独安装 SteamCMD，见下方步骤。发布包不含 Wallpaper Engine 和 SteamCMD。
+
+## 从 Valve 获取 SteamCMD
+
+SteamCMD 是 Valve 的命令行 Steam 客户端。浏览工坊和管理本机文件无需安装它。下载作品时请使用拥有 Wallpaper Engine 且有权访问该作品的账号。
+
+1. **从官方文档出发。** 打开 [Valve Developer Community 的 SteamCMD 页面](https://developer.valvesoftware.com/wiki/SteamCMD)，在下载部分找到 **Windows**，选择 Windows 版 ZIP。也可以从 [Steamworks 官方文档](https://partner.steamgames.com/doc/sdk/uploading/distributing_gs?l=english) 的 **Running** 一节点击 **SteamCMD page** 进入该页面。这里仅借用官方导航，无需配置服务器。
+2. **核对下载地址。** [Windows 压缩包直链](https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip) 指向 `steamcdn-a.akamaihd.net/client/installer/steamcmd.zip`。这是文件分发地址，浏览器可能直接开始下载。下载压缩包无需提供 Steam 密码或验证码。若域名或文件有疑问，请回到官方文档核对。
+3. **解压并核验。** 把压缩包中的原始 `steamcmd.exe` 放到与 `bin` 同级的 `SteamCMD` 文件夹。先不要运行或更新它。在包含 `bin` 的文件夹中打开 PowerShell，执行以下只读检查。
+
+~~~powershell
+$file = '.\SteamCMD\steamcmd.exe'
+Get-AuthenticodeSignature -LiteralPath $file |
+    Select-Object Status, @{Name='Signer'; Expression={$_.SignerCertificate.Subject}}
+Get-FileHash -LiteralPath $file -Algorithm SHA256
+~~~
+
+Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.1.0 的 [Workshop.cs](Workshop.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
+
+```text
+FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
+```
+
+签名无效、签名者不符或哈希不同，请暂停并核对来源和版本。Valve 可能更新安装文件，不要跳过校验。首次下载时，管理器会校验原始文件哈希，再复制到 `%LOCALAPPDATA%\WE Lite Manager\SteamCMD`。已有运行副本时会直接使用它，后续由 SteamCMD 自行更新。上面的签名核验需要手动完成。
 
 ## 使用
 
@@ -16,7 +41,7 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 2. 输入关键词，选左侧条件并点「应用筛选」。大小上限、排除词和隐藏已导入都参与自动补页。搜索基于 Steam 公共网页，不读取个人订阅。个人收藏只在本机保存。缩略图为静态预览。
 3. 选择可信作品，点击「下载到本机」，按提示填写拥有 WE 的 Steam 登录名。也可直接在顶部粘贴 Steam 作品链接或数字 ID。确认后 Valve SteamCMD 会在独立窗口更新和登录。密码、验证码只输入到 SteamCMD。首次更新若窗口退出，重新点击下载。登录可能影响其他 Steam 会话。
 4. 首次建议选一张小型、无依赖的场景壁纸。成功后到「本机壁纸」核对，在独立 WE 已运行时点「应用到桌面」。若列表未刷新，重新打开 WE 壁纸浏览器。
-5. 保留独立版的 nosteam.txt。无需在 Steam 库安装 WE。工具只请求单个 workshop_download_item，不调用 app_update，不操作订阅。
+5. 如需关闭 WE 的 Steam 集成，可在「WE 设置」中配置 `nosteam.txt`。管理器只请求单个 `workshop_download_item`，不调用 `app_update`，不操作订阅。
 
 ## 缓存管理与 WE 设置
 
@@ -63,8 +88,16 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 
 ## 构建与自检
 
-需要 Windows x64、.NET Framework 4.8 和 WPF。在项目根目录用 PowerShell 运行 `./build.ps1`，再打开 `bin\WE-Lite.exe`。浏览无需额外依赖。下载需将 [Valve SteamCMD](https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip) 解压到项目的 SteamCMD 子目录，版本校验值见 Workshop.cs。
+需要 Windows x64、.NET Framework 4.8 和 WPF。在项目根目录用 PowerShell 运行 `./build.ps1`，再打开 `bin\WE-Lite.exe`。浏览无需额外依赖。下载配置见上方「从 Valve 获取 SteamCMD」。
 
 在项目根目录运行 `Start-Process .\bin\WE-Lite.exe -ArgumentList '--test' -Wait`。自检会联网读取公开场景列表及预览图，扫描本地壁纸，在 bin 下的临时目录验证导入和拒绝覆盖，生成 test.log 及 bin/layout.png。不会登录或切换桌面。
 
 搜索自检使用 `tests/fixtures/workshop.html` 中的三条合成数据，覆盖三个年龄分级。运行 `Start-Process .\bin\WE-Lite.exe -ArgumentList '--check-search' -Wait` 可验证解析、缓存和筛选。随后会尝试访问公开工坊，结果写入 `bin/search-test.log`。
+
+## 许可与平台条款
+
+WE Lite Manager 是独立社区项目，未获 Valve 或 Wallpaper Engine 开发商背书。项目原创代码、文档和合成测试样本采用 [MIT 许可证](LICENSE)。分发副本或实质性部分时须保留版权及许可声明。Steam、SteamCMD、Wallpaper Engine、相关商标及工坊作品各有其权利人，MIT 不授予这些第三方内容的使用或再分发权。
+
+- **自动化访问。** [Steam 订户协议第 4 节](https://store.steampowered.com/subscriber_agreement/?l=schinese) 对自动化交互设有限制，违规可能导致账号或订阅受限或终止。程序启动时会读取公开工坊，筛选时会自动补页，关闭预加载仍会补页。下载需用户确认后由程序调用 SteamCMD。项目未获得针对这些流程的特别授权。如无法确认使用方式获准，请勿运行相关功能。
+- **作品与备份。** 请遵守上述协议第 2、6 节及 [Wallpaper Engine 工坊附加条款](https://store.steampowered.com/eula/431960_eula_0)。仅下载和备份有权使用的作品，未经许可不要重新发布壁纸、预览图或缓存。官方说明涵盖[关闭 Steam 集成](https://help.wallpaperengine.io/en/steam/ingame.html)和[个人备份](https://help.wallpaperengine.io/en/steam/backup.html)。这些设置不会授予新权限。
+- **账号隐私。** 登录名会作为 SteamCMD 进程参数传入，可能出现在本机进程查看工具中。提交问题前请遮盖账号、个人路径、日志和截图中的隐私信息。
