@@ -55,22 +55,12 @@ public static class Workshop
     public static string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WE Lite Manager");
     public static string Bootstrap = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\SteamCMD\steamcmd.exe"));
     public static string Cmd = Path.Combine(Data, "SteamCMD", "steamcmd.exe");
+    public static volatile bool Offline;
+
     public static void Prepare()
     {
-        if (File.Exists(Cmd))
-            return;
-        Directory.CreateDirectory(Path.GetDirectoryName(Cmd));
-        using (var input = File.OpenRead(Bootstrap))
-        using (var sha = System.Security.Cryptography.SHA256.Create())
-        {
-            if (BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "") != "FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8")
-                throw new Exception(Strings.T("SteamCMD 安装文件版本不匹配，请核对 Valve 签名。"));
-            input.Position = 0;
-            using (var output = File.Open(Cmd, FileMode.CreateNew, FileAccess.Write))
-                input.CopyTo(output);
-        }
+        SteamBootstrap.PrepareLocal();
     }
-
     public static HttpClient Net = Client("");
     public static HttpClient Client(string proxy)
     {
@@ -92,7 +82,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.3");
         return client;
     }
 
@@ -105,6 +95,7 @@ public static class Workshop
 
     public static async Task<string> Fetch(string url, System.Threading.CancellationToken token = default(System.Threading.CancellationToken))
     {
+        if (Offline) throw new InvalidOperationException(Strings.T("已选择离线模式"));
         var client = Net;
         for (int attempt = 0;; attempt++)
         {
@@ -473,6 +464,7 @@ public static class Workshop
             bytes = await Task.Run(() => File.ReadAllBytes(url));
         else
         {
+            if (Offline) return null;
             Uri uri = new Uri(url);
             if (uri.Scheme != "https" || !(uri.Host.EndsWith(".steamusercontent.com") || uri.Host.EndsWith(".steamstatic.com")))
                 return null;

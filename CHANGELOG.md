@@ -1,0 +1,24 @@
+# 版本记录 · Changelog
+
+## [v0.3.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.3.0) · 2026-12-19
+
+- 新增首次启动向导与设置中心，可选择打开工坊、本机库或完全离线。支持手动测试工坊连接及检查新版本。
+- 可在确认后从 Valve 获取 SteamCMD，首次安装核验 SHA-256 和 Windows 数字签名。
+- 壁纸清单支持 JSON 导出、跨设备预览、筛选本机缺少与适配作品，逐项确认下载。
+- Added setup, settings, offline mode, manual Workshop connectivity tests and release checks.
+- Added optional SteamCMD setup with SHA-256 and Valve signature verification.
+- Transfer JSON wallpaper lists between PCs, filter by availability and screen fit, and confirm individual downloads.
+
+## [v0.2.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.2.0) · 2026-12-19
+
+- 新增简体中文与英文界面切换，以及深色、浅色和跟随系统三种主题。语言和主题选择会自动保存。
+- 采用 [MIT 许可证](LICENSE)，补充 SteamCMD 官方下载指引、签名与哈希核验步骤及平台条款说明。
+- Added Simplified Chinese and English interface options, plus Dark, Light and System themes. Preferences persist across sessions.
+- Adopted the [MIT License](LICENSE) and documented the official SteamCMD download route, signature and hash checks, and platform terms.
+
+## [v0.1.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.1.0) · 2026-12-19
+
+- 首个 Windows x64 版本。支持公开工坊搜索、屏幕适配筛选、自动补页和可选的下一页预加载。
+- 支持 SteamCMD 单项下载、本地导入、收藏、重复缓存核验、回收站还原及 Wallpaper Engine 设置。提供中英文使用说明。
+- First Windows x64 release with public Workshop search, screen-fit filters, automatic page filling and optional preloading.
+- Added individual SteamCMD downloads, local imports, favorites, duplicate cache checks, trash recovery and Wallpaper Engine settings. Included Chinese and English guides.

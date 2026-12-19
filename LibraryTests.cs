@@ -49,6 +49,7 @@ public partial class App
                 var log = new List<string>(actual.GroupBy(x => x.Local.Label).Select(g => g.Key + " " + Summary(g)));
                 log.Add("in use=" + actual.Count(x => x.Local.Usage != null) + " skipped=" + skipped);
                 await InspectCenters(log);
+                CheckPreferences(log);
                 Workshop.Root = Path.Combine(fixture, "WE");
                 Workshop.Data = Path.Combine(fixture, "data");
                 CheckCenters(log, fixture);

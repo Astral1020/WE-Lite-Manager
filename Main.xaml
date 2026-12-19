@@ -201,6 +201,8 @@
         <Button Name="Saved" Content="本地收藏" />
         <Button Name="CacheCenter" Content="缓存管理" />
         <Button Name="EngineCenter" Padding="10,8" Content="WE 设置" />
+        <Button Name="Lists" Padding="9,8" Content="壁纸清单" />
+        <Button Name="Preferences" Padding="9,8" Content="设置" />
         <Button DockPanel.Dock="Right" Name="Search" Background="{DynamicResource Ink286E86}" Content="搜索" />
         <TextBox Name="Query" Margin="10,3,4,3" ToolTip="输入关键词搜索，或粘贴创意工坊链接 / 数字 ID 下载" />
       </DockPanel>

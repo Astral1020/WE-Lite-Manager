@@ -4,13 +4,28 @@
 
 Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意工坊作品，通过 SteamCMD 单独下载，并管理本机壁纸和缓存。
 
-> 程序启动时会访问工坊，使用前请阅读[许可与平台条款](#许可与平台条款)。
+> 在线浏览会访问工坊，使用前请阅读[许可与平台条款](#许可与平台条款)。
 
 ## 快速开始
 
 1. 在 [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest) 的 Assets 下选择文件名以 `-win-x64.zip` 结尾的压缩包，完整解压到较短的路径。运行环境为 Windows x64 和 .NET Framework 4.8。
 2. 打开 `bin\WE-Lite.exe` 即可浏览。可在右下角切换简体中文和 English。使用「WE 设置」检查或选择已安装的 Wallpaper Engine 目录。
-3. 下载壁纸还需单独安装 SteamCMD，见下方步骤。发布包不含 Wallpaper Engine 和 SteamCMD。
+3. 下载壁纸请在「设置 → 配置 SteamCMD」确认安装，或按下文手动准备。发布包不含 Wallpaper Engine 和 SteamCMD。
+
+## 首次启动与设置
+
+首次运行 v0.3.0 时先选择启动方式。选「创意工坊」会在线加载作品，选「本机壁纸」会先打开本机库，之后仍可联网。「完全离线使用」停用联网搜索、远程缩略图、下载和更新检查。点击「暂时离线」只在本次运行生效。要恢复联网，在「设置」选择前两项之一并保存。
+
+- 「设置」可检查 WE 目录和独立模式、管理登录名、设置工坊代理、测试连接或手动查询 GitHub 最新正式版。更新不会自动下载。启动方式保存在本机数据目录的 `startup.txt`。
+- 「配置 SteamCMD」会优先读取与 `bin` 同级的 `SteamCMD\steamcmd.exe`，没有安装文件时才从下方 Valve 地址获取。确认「核验并安装」后检查哈希和数字签名，失败时不安装。已有副本不会被覆盖。初次配置不会登录账号。
+
+## 在电脑之间传递壁纸清单
+
+1. 在「壁纸清单」中选择「已导入」「本地收藏」或「合并两者」。勾选作品或全选匹配项，再点击「导出所选」。
+2. 将 JSON 文件复制到另一台电脑，点击「打开 JSON 清单」。可按「仅缺少项」和「适合我的屏幕」筛选，查看预计大小。改变筛选条件会清空勾选。
+3. 核实作品 ID 与原作页面后，逐项点击下载。打开清单只做预览，不会自动下载、订阅或修改收藏。勾选用于导出，不是下载队列。
+
+v1 清单最多 1,000 项、2 MiB，包含作品 ID、标题、标签与大小，不含壁纸文件、登录名或本机目录字段。标题、标签仍可能反映个人喜好，分享前请检查文件。不存在大小或画布信息的项目可能导致估算偏差。
 
 ## 语言与主题
 
@@ -33,13 +48,13 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.2.0 的 [Workshop.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.2.0/Workshop.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
+Windows 应显示 `Status` 为 `Valid`，签名者应为 Valve。也可右键文件，在「属性 → 数字签名 → 详细信息」中查看。v0.3.0 的 [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.3.0/SteamBootstrap.cs) 固定了以下 SHA-256，对应解压后、首次更新前的 **steamcmd.exe**，并非 ZIP 文件。
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
 ```
 
-签名无效、签名者不符或哈希不同，请暂停并核对来源和版本。Valve 可能更新安装文件，不要跳过校验。首次下载时，管理器会校验原始文件哈希，再复制到 `%LOCALAPPDATA%\WE Lite Manager\SteamCMD`。已有运行副本时会直接使用它，后续由 SteamCMD 自行更新。上面的签名核验需要手动完成。
+签名无效、签名者不符或哈希不同，请暂停并核对来源和版本。Valve 可能更新安装文件，不要跳过校验。首次配置时，管理器会核验原始文件哈希和 Valve 数字签名，再复制到 `%LOCALAPPDATA%\WE Lite Manager\SteamCMD`。已有运行副本时会直接使用它，后续由 SteamCMD 自行更新。上面的 PowerShell 步骤可用于独立复核。
 
 ## 使用
 
@@ -90,7 +105,7 @@ FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
 - 收藏、SteamCMD 登录状态、日志和下载缓存保存在 `%LOCALAPPDATA%\WE Lite Manager`。不要分享该目录。SteamCMD 可能自行保存会话。新下载与手动从缓存导入均默认只留一份。校验项目后，同盘直接移入壁纸库，跨盘则复制并逐文件比对 SHA-256，全部一致才清理该作品缓存。失败或发生冲突时查看底部提示。不会自动清理历史缓存、回收站或其他作品。重新下载时已存在的同 ID 旧缓存仍单独保留在 SteamCMD 的 previous- 子目录中。
 - 不自动覆盖已有壁纸。导入会拒绝部分可执行文件和链接，不能保证第三方内容安全。仅使用可信来源。暂不处理依赖、合集、私有订阅、批量队列及自动更新。
 - 网页结构可能变化。网络失败可重新搜索。自动测试不覆盖真实账号登录、工坊下载和桌面切换。
-- SteamCMD 由 Valve 提供，需单独下载。首次下载时会核对 SHA-256 再复制到本地数据目录。后续更新由 Valve 提供。
+- SteamCMD 由 Valve 提供，需单独下载。首次配置会核验哈希和签名后再复制到本机数据目录。后续更新由 Valve 提供。
 
 ## 构建与自检
 
@@ -104,6 +119,6 @@ FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
 
 WE Lite Manager 是独立社区项目，未获 Valve 或 Wallpaper Engine 开发商背书。项目原创代码、文档和合成测试样本采用 [MIT 许可证](LICENSE)。分发副本或实质性部分时须保留版权及许可声明。Steam、SteamCMD、Wallpaper Engine、相关商标及工坊作品各有其权利人，MIT 不授予这些第三方内容的使用或再分发权。
 
-- **自动化访问。** [Steam 订户协议第 4 节](https://store.steampowered.com/subscriber_agreement/?l=schinese) 对自动化交互设有限制，违规可能导致账号或订阅受限或终止。程序启动时会读取公开工坊，筛选时会自动补页，关闭预加载仍会补页。下载需用户确认后由程序调用 SteamCMD。项目未获得针对这些流程的特别授权。如无法确认使用方式获准，请勿运行相关功能。
+- **自动化访问。** [Steam 订户协议第 4 节](https://store.steampowered.com/subscriber_agreement/?l=schinese) 对自动化交互设有限制，违规可能导致账号或订阅受限或终止。选择启动时打开创意工坊会读取公开工坊，筛选时会自动补页，关闭预加载仍会补页。下载需用户确认后由程序调用 SteamCMD。项目未获得针对这些流程的特别授权。如无法确认使用方式获准，请勿运行相关功能。
 - **作品与备份。** 请遵守上述协议第 2、6 节及 [Wallpaper Engine 工坊附加条款](https://store.steampowered.com/eula/431960_eula_0)。仅下载和备份有权使用的作品，未经许可不要重新发布壁纸、预览图或缓存。官方说明涵盖[关闭 Steam 集成](https://help.wallpaperengine.io/en/steam/ingame.html)和[个人备份](https://help.wallpaperengine.io/en/steam/backup.html)。这些设置不会授予新权限。
 - **账号隐私。** 登录名会作为 SteamCMD 进程参数传入，可能出现在本机进程查看工具中。提交问题前请遮盖账号、个人路径、日志和截图中的隐私信息。

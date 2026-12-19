@@ -11,6 +11,8 @@ internal static class Strings
 
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>
     {
+        { "壁纸清单", "Lists" },
+        { "设置", "Settings" },
         { "设置 Steam 登录名", "Steam login" },
         { "***   更改", "***   Edit" },
         { "请输入 2–64 位字母、数字或下划线组成的 Steam 登录名。", "Enter a Steam login name using 2–64 letters, numbers or underscores." },

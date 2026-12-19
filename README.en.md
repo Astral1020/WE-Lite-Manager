@@ -6,13 +6,28 @@ Browse Wallpaper Engine's public Steam Workshop, find wallpapers that fit your m
 
 Choose **English** in the bottom-right language menu. The Chinese UI labels are included below for reference.
 
-> The app contacts the Workshop on startup. Review the [license and platform terms](#license-and-platform-terms) before running it.
+> Online browsing contacts the Workshop. Review the [license and platform terms](#license-and-platform-terms) before running it.
 
 ## Quick start
 
 1. On [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest), open **Assets** and download the file ending in `-win-x64.zip`. Extract the whole archive to a short path on Windows x64 with .NET Framework 4.8.
-2. Run `bin\WE-Lite.exe`. You can browse immediately. To import and apply wallpapers, open **WE 设置** (WE settings) and check or select your existing Wallpaper Engine installation.
-3. For downloads, follow the SteamCMD instructions below. Neither SteamCMD nor Wallpaper Engine is bundled.
+2. Run `bin\WE-Lite.exe`. Choose your startup mode. To import and apply wallpapers, open **WE 设置** (WE settings) and check or select your existing Wallpaper Engine installation.
+3. For downloads, choose **Settings → Set up SteamCMD** or follow the manual steps below. Neither SteamCMD nor Wallpaper Engine is bundled.
+
+## First launch and settings
+
+On the first launch of v0.3.0, choose **Start in Workshop** for online browsing, **Start in Library** to open local items first, or **Offline only** to disable online search, remote thumbnails, downloads and update checks. **Offline for now** lasts for this session only. To reconnect, select either of the first two options in Settings and save.
+
+- In **Settings** you can check your WE installation, manage the login name, configure the Workshop proxy, test connectivity and check the latest GitHub release on demand. Updates are never installed automatically. The startup choice is stored in `startup.txt` in the app data folder.
+- **Set up SteamCMD** checks for `SteamCMD\steamcmd.exe` alongside `bin` first. If absent, it uses the Valve download URL below. **Verify and install** checks the original hash and Valve signature before installation. A failed check stops installation. Existing copies are left alone. Setup does not sign you in.
+
+## Transfer wallpaper lists between PCs
+
+1. Open **Lists** and choose **Imported**, **Favorites** or **Combine both**. Check individual items or click **Select matches**, then **Export selected**.
+2. Copy the JSON file to the other PC and choose **Open JSON**. Filter by **Missing only** or **Fits my screen** and review estimated storage. Changing filters clears the selection.
+3. Check the Workshop ID and original page, then download individual items. Opening a list previews it without changing favorites, downloading files or subscribing. Checkboxes control export only.
+
+Version 1 lists allow up to 1,000 items and 2 MiB. They include IDs, titles, tags and sizes, without wallpaper assets, account or local folder fields. Review titles and tags for private information before sharing. Unknown sizes or dimensions can affect estimates.
 
 ## Language and theme
 
@@ -35,13 +50,13 @@ Get-AuthenticodeSignature -LiteralPath $file |
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ~~~
 
-Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [Workshop.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.2.0/Workshop.cs) for v0.2.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
+Look for `Valid` under Status and Valve as the signer. You can also right-click the executable and open **Properties → Digital Signatures → Details**. The SHA-256 below is pinned in [SteamBootstrap.cs](https://github.com/Astral1020/WE-Lite-Manager/blob/v0.3.0/SteamBootstrap.cs) for v0.3.0. It applies to the extracted **steamcmd.exe** before its first update, not the ZIP.
 
 ```text
 FC103A323D70CAAAC475AE1CFCACFD8EEC4C6B1E130005C4793F2013B4B019F8
 ```
 
-If the signature is invalid, the publisher differs or the hash doesn't match, stop and check the source and version. Valve may update the installer. Don't bypass the check. The manager checks the original file's hash before copying it to `%LOCALAPPDATA%\WE Lite Manager\SteamCMD`. It reuses an existing copy, which SteamCMD updates itself. The signature check above is manual.
+If the signature is invalid, the publisher differs or the hash doesn't match, stop and check the source and version. Valve may update the installer. Don't bypass the check. The manager checks the original hash and Valve signature before copying it to `%LOCALAPPDATA%\WE Lite Manager\SteamCMD`. It reuses an existing copy, which SteamCMD updates itself. Use the PowerShell steps above for independent verification.
 
 The default installation folder is `%LOCALAPPDATA%\Programs\Wallpaper Engine`. Imported wallpapers go into `projects\backup` under the selected installation.
 
@@ -92,7 +107,7 @@ For standalone use, enable or repair the `nosteam.txt` markers. Restoring Steam 
 
 Set or clear your login name at the bottom right. If you haven't set one, the manager asks before downloading. It lasts for the session unless you opt to remember it. Remembered names are stored as plain text in `steam-login.txt`. Clearing the name leaves SteamCMD sessions intact.
 
-Keep `%LOCALAPPDATA%\WE Lite Manager` private. It can contain favorites, preferences, SteamCMD session data, logs and downloaded files. The manager checks the initial SteamCMD executable against the SHA-256 value in `Workshop.cs` before copying it there. Valve supplies later updates.
+Keep `%LOCALAPPDATA%\WE Lite Manager` private. It can contain favorites, preferences, SteamCMD session data, logs and downloaded files. The manager checks the initial SteamCMD executable against the SHA-256 value in `SteamBootstrap.cs` before copying it there. Valve supplies later updates.
 
 Public search uses no SteamCMD session. Choose Everyone, Questionable or Mature and apply the filter. Some ratings may return no public results. The manager checks both request tags and returned items.
 
@@ -120,6 +135,6 @@ Only download content you trust. Import checks reject some executable files and 
 
 WE Lite Manager is an independent community project unaffiliated with Valve or the developers of Wallpaper Engine. The [MIT License](LICENSE) covers this project's original code, documentation and synthetic fixtures. Keep the copyright and permission notices with copies or substantial portions. Steam, SteamCMD, Wallpaper Engine, trademarks and Workshop items belong to their respective owners. The license grants no rights to third-party content.
 
-- **Automation.** [Section 4 of the Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/?l=english) restricts automated interactions. Violations may result in account or subscription restrictions or termination. The app queries the public Workshop at startup and fetches additional result pages even when preloading is off. It invokes SteamCMD after download confirmation. The project has no specific authorization for these workflows. If you cannot confirm your use is permitted, avoid these features.
+- **Automation.** [Section 4 of the Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/?l=english) restricts automated interactions. Violations may result in account or subscription restrictions or termination. Starting in Workshop queries the public Workshop and fetches additional result pages even when preloading is off. It invokes SteamCMD after download confirmation. The project has no specific authorization for these workflows. If you cannot confirm your use is permitted, avoid these features.
 - **Content and backups.** Follow sections 2 and 6 of the agreement and the [Wallpaper Engine Workshop Addendum](https://store.steampowered.com/eula/431960_eula_0). Download and back up only content you have permission to use. Obtain permission before republishing wallpapers, previews or caches. The official guides cover [disabling Steam integration](https://help.wallpaperengine.io/en/steam/ingame.html) and [personal backups](https://help.wallpaperengine.io/en/steam/backup.html). These settings grant no additional rights.
 - **Privacy.** The Steam login name is passed to SteamCMD as a command-line argument and may be visible in local process viewers. Redact account names, personal paths and other private details from logs and screenshots before reporting issues.

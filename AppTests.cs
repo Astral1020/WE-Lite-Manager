@@ -11,6 +11,8 @@ public partial class App
 {
     void CheckFit()
     {
+        CheckManifests();
+        SteamBootstrap.Check();
         var log = new List<string>
         {
             "Detected: " + screen

@@ -137,7 +137,7 @@ public partial class App
             ui.win.Loaded += async delegate
             {
                 ui.ReadDisplay();
-                await ui.Load(1);
+                await ui.StartManager();
             };
             app.Run(ui.win);
             return 0;
@@ -156,6 +156,7 @@ public partial class App
     {
         InitAppearance(test);
         InitCenters(test);
+        InitPreferences();
         InitLibrary();
         if (!test)
             ReadName();
@@ -566,7 +567,7 @@ public partial class App
                     "totaluniquesubscribers",
                     "toprated"
                 }[Index("Sort")];
-                Workshop.Reconnect(Text("Proxy"));
+                if (!Workshop.Offline) Workshop.Reconnect(Text("Proxy"));
                 string age = Pick("Age");
                 var tags = new[]
                 {
@@ -584,7 +585,7 @@ public partial class App
                 var excluded = Text("Exclude").Split(',', '，').Select(x => x.Trim()).Where(x => x != "").ToArray();
                 Func<Wall, bool> allowed = x => (age == "" || x.Tags.Contains(age, StringComparer.OrdinalIgnoreCase)) && (max <= 0 || x.Bytes <= max * 1048576L) && (!hide || !Workshop.Has(x.Id)) && !excluded.Any(t => (x.Title + " " + String.Join(" ", x.Tags)).IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
                 offlineFallback = () => Workshop.Cached().Where(w => Workshop.Matches(w, q, tags) && allowed(w)).ToList();
-                if (!On("OnlyCache"))
+                if (!Workshop.Offline && !On("OnlyCache"))
                 {
                     onlinePages = new WorkshopPages(p => Workshop.Url(p, sort, q, tags), allowed);
                     onlinePages.Refit(screen, FitChoice());
@@ -806,7 +807,7 @@ public partial class App
         T("Tags").Text = w == null ? "" : String.Join("  /  ", w.Tags);
         T("Description").Text = w == null ? "" : w.Description;
         Get<Image>("Preview").Source = w == null ? null : pics[w].Source;
-        B("Open").IsEnabled = w != null && Workshop.Valid(w.Id) && w.Project == null;
+        B("Open").IsEnabled = !Workshop.Offline && w != null && Workshop.Valid(w.Id) && w.Project == null;
         B("Fav").IsEnabled = w != null && w.Project == null;
         B("Fav").Content = w != null && stars.Any(x => x.Id == w.Id) ? Strings.T("取消收藏") : Strings.T("本地收藏");
         B("Action").IsEnabled = w != null && !busy;
@@ -837,15 +838,19 @@ public partial class App
     {
         if (busy || !Workshop.Valid(id))
             return;
+        if (Workshop.Offline)
+        {
+            Status(OfflineHint());
+            return;
+        }
+        if (!File.Exists(Workshop.Cmd))
+        {
+            ShowInstaller();
+            if (!File.Exists(Workshop.Cmd)) return;
+        }
         if (!ValidName(loginName) && BuildLoginDialog(true).ShowDialog() != true)
             return;
         string login = loginName;
-        if (!File.Exists(Workshop.Cmd) && !File.Exists(Workshop.Bootstrap))
-        {
-            Status(Strings.T("找不到 SteamCMD，请参阅 README。"));
-            return;
-        }
-
         if (MessageBox.Show(title + Strings.T("\n\n将单独下载作品 ") + id + Strings.T("，成功导入后自动清理本次缓存。请在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。不会修改订阅。"), Strings.T("确认下载"), MessageBoxButton.OKCancel) != MessageBoxResult.OK)
             return;
         try
@@ -853,7 +858,7 @@ public partial class App
             busy = true;
             Select(selected, active);
             Status(Strings.T("等待 SteamCMD 登录与下载…"));
-            Workshop.Prepare();
+            await Task.Run(() => Workshop.Prepare());
             string dir = Path.GetDirectoryName(Workshop.Cmd);
             string source = Path.Combine(LocalStore.Cache, id);
             if (Directory.Exists(source))
