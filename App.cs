@@ -177,7 +177,13 @@ public partial class App
         {
             CancelScan();
         };
+        InitDisplayPreview(test);
         ReadDisplay();
+        Choices("ResourceFilter", "不限资源;轻量 ≤ 50 MB;大小 ≤ 100 MB;排除视频;视频 ≤ 1080p");
+        Get<ComboBox>("ResourceFilter").SelectionChanged += delegate
+        {
+            if (!suppressFit && !settingView) Refilter();
+        };
         Choices("FitFilter", "全部适配程度;适合我的屏幕;仅完美适配;16:10;16:9;21:9 超宽屏;32:9 超宽屏;9:16 竖屏;动态分辨率;4K 及以上;2K 及以上;1080p 及以上");
         Get<ComboBox>("FitFilter").SelectionChanged += delegate
         {
@@ -270,6 +276,7 @@ public partial class App
         B("Reset").Click += async delegate
         {
             suppressFit = true;
+            Get<ComboBox>("ResourceFilter").SelectedIndex = 0;
             Get<ComboBox>("FitFilter").SelectedIndex = 0;
             suppressFit = false;
             foreach (var c in Get<StackPanel>("Filters").Children)
@@ -383,10 +390,12 @@ public partial class App
             if (Workshop.Has(id))
             {
                 suppressFit = true;
+                Get<ComboBox>("ResourceFilter").SelectedIndex = 0;
                 Get<ComboBox>("FitFilter").SelectedIndex = 0;
                 suppressFit = false;
                 Get<ComboBox>("LocalSource").SelectedIndex = 0;
                 Get<ComboBox>("LocalType").SelectedIndex = 0;
+                Get<ComboBox>("VideoFilter").SelectedIndex = 0;
                 mode = "Offline";
                 Get<TextBox>("Query").Text = id;
                 await Load(1);
@@ -410,7 +419,7 @@ public partial class App
     {
         if (onlinePages != null)
         {
-            onlinePages.Refit(screen, FitChoice());
+            onlinePages.Refit(screen, FitChoice(), Index("ResourceFilter"));
             await FillPage(1);
         }
         else if (candidates != null)
@@ -520,11 +529,13 @@ public partial class App
         }
         else if (paused)
             Status(failure + Strings.T("。已保留找到的作品，点击「继续」接着搜索。"));
+        else if (data.Conflict)
+            Status(Caption("资源限制与壁纸类型或分辨率冲突，请调整筛选。", "Resource filter conflicts with type or resolution. Adjust the filters."));
         else if (data.End && page == data.LastPage)
             Status(Strings.T("已到工坊结果末尾，共匹配 ") + data.Count + Strings.T(" 张。"));
         else
             Status(Strings.T("已凑满 30 张。下一页会先显示已找到的剩余作品。"));
-        if (!paused)
+        if (!paused && !data.Conflict)
             BeginWarm();
     }
 
@@ -599,8 +610,8 @@ public partial class App
                 offlineFallback = () => Workshop.Cached().Where(w => Workshop.Matches(w, q, tags) && allowed(w)).ToList();
                 if (!Workshop.Offline && !On("OnlyCache"))
                 {
-                    onlinePages = new WorkshopPages(p => Workshop.Url(p, sort, q, tags), allowed);
-                    onlinePages.Refit(screen, FitChoice());
+                    onlinePages = new WorkshopPages(p => Workshop.Url(p, sort, q, tags), allowed, Pick("Kind"));
+                    onlinePages.Refit(screen, FitChoice(), Index("ResourceFilter"));
                     await FillPage(requested);
                     return;
                 }
@@ -642,11 +653,11 @@ public partial class App
 
     void ReadDisplay()
     {
-        var next = DisplaySize.Read(win);
+        var next = TargetSize();
         if (screen != null && screen.Width == next.Width && screen.Height == next.Height)
             return;
         screen = next;
-        T("ScreenInfo").Text = screen.Width > 0 ? Strings.T("当前屏幕  ") + screen : Strings.T("未识别屏幕尺寸");
+        T("ScreenInfo").Text = screen.Width > 0 ? Caption("目标屏幕  ", "Target  ") + screen : Strings.T("未识别屏幕尺寸");
         Refilter();
     }
 
@@ -659,7 +670,8 @@ public partial class App
         string problem = sourceProblem;
         int skipped = sourceSkipped;
         string choice = FitChoice();
-        var items = candidates.Where(w => ScreenFit.Rate(w, screen).Accept(choice)).ToList();
+        int resource = Index("ResourceFilter");
+        var items = candidates.Where(w => ResourceFilter.Matches(w, resource) && ScreenFit.Rate(w, screen).Accept(choice)).ToList();
         T("Tip").Text = (mode == "Offline" ? Strings.T("本机壁纸") : mode == "Saved" ? Strings.T("本地收藏") : Strings.T("浏览缓存")) + Strings.T("  ·  匹配 ") + items.Count + " / " + candidates.Count + Strings.T(" 张");
         int count = Math.Max(1, (items.Count + 29) / 30);
         requested = Math.Min(count, requested);
@@ -818,6 +830,9 @@ public partial class App
             T("FitReason").Text = fit.Reason;
         }
 
+        B("CropPreview").IsEnabled = w != null;
+        T("VideoDetails").Visibility = Visible(w != null && w.Video != null);
+        T("VideoDetails").Text = w != null && w.Video != null ? w.Video.Describe() : "";
         T("Tags").Text = w == null ? "" : String.Join("  /  ", w.Tags);
         T("Description").Text = w == null ? "" : w.Description;
         Get<Image>("Preview").Source = w == null ? null : pics[w].Source;

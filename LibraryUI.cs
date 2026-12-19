@@ -36,10 +36,12 @@ public partial class App
     {
         Choices("LocalSource", "全部壁纸;已导入;内置壁纸;自建项目;下载缓存;回收站;仅有缓存;已有本机副本的缓存");
         Choices("LocalType", "全部类型;场景 | scene;视频 | video;网页 | web");
+        Choices("VideoFilter", "不限视频参数;视频 ≤ 30 fps;视频 ≤ 10 Mbps;H.264 视频");
         Choices("LocalSort", "最近修改;占用从大到小;占用从小到大;名称 A–Z");
         foreach (var name in new[]
         {
             "LocalSource",
+            "VideoFilter",
             "LocalSort",
             "LocalType"
         }
@@ -58,6 +60,8 @@ public partial class App
                     suppressFit = false;
                     settingView = true;
                     Get<ComboBox>("LocalType").SelectedIndex = 0;
+                    Get<ComboBox>("VideoFilter").SelectedIndex = 0;
+                    Get<ComboBox>("ResourceFilter").SelectedIndex = 0;
                     settingView = false;
                 }
 
@@ -134,7 +138,8 @@ public partial class App
         T("LocalSize").Text = Summary(activeRows.Where(w => w.Local.Source == "已导入"));
         T("OtherSize").Text = Strings.T("缓存   ") + Summary(activeRows.Where(w => w.Local.IsCache)) + Strings.T("\n回收站   ") + Summary(localRows.Where(w => w.Local.Trash));
         T("LocalHelp").Text = InTrash ? Strings.T("还原会放回原目录。彻底删除后无法恢复。") : source == 4 || source >= 6 ? Strings.T("缓存按作品 ID 匹配，版本可能不同。可从缓存导入，移除缓存不影响已导入副本。") : Strings.T("勾选卡片右上角可批量管理本页。内置壁纸和自建项目受保护。");
-        var list = localRows.Where(w => w.Local.Trash == InTrash && (InTrash || (source == 0 ? !w.Local.IsCache : source >= 6 ? w.Local.IsCache && Workshop.Has(w.Id) == (source == 7) : w.Local.Source == choiceKeys["LocalSource"][source])) && (type == "" || w.Tags[0] == type) && (w.Title + " " + w.Id + " " + String.Join(" ", w.Tags)).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+        int video = Index("VideoFilter");
+        var list = localRows.Where(w => ResourceFilter.VideoMatches(w, video) && w.Local.Trash == InTrash && (InTrash || (source == 0 ? !w.Local.IsCache : source >= 6 ? w.Local.IsCache && Workshop.Has(w.Id) == (source == 7) : w.Local.Source == choiceKeys["LocalSource"][source])) && (type == "" || w.Tags[0] == type) && (w.Title + " " + w.Id + " " + String.Join(" ", w.Tags)).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
         candidates = (sort == 1 ? list.OrderByDescending(w => w.Bytes) : sort == 2 ? list.OrderBy(w => w.Bytes) : sort == 3 ? list.OrderBy(w => w.Title) : list.OrderByDescending(w => w.Local.Date)).ThenBy(w => w.Id).ToList();
         ShowResults(requested);
     }

@@ -248,6 +248,8 @@
             <ComboBox Name="LocalSource" />
             <TextBlock Style="{StaticResource hint}" Text="壁纸类型" />
             <ComboBox Name="LocalType" />
+            <TextBlock Style="{StaticResource hint}" Text="视频参数" />
+            <ComboBox Name="VideoFilter" />
             <TextBlock Style="{StaticResource hint}" Text="排序" />
             <ComboBox Name="LocalSort" />
             <Button Name="CheckUpdates" Content="检查壁纸更新" />
@@ -309,6 +311,8 @@
               <TextBlock Name="FitReason" Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource InkC0CEE0}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
+          <Button Name="CropPreview" Content="裁切预览" />
+          <TextBlock Name="VideoDetails" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource InkC0CEE0}" Margin="0,6,0,0" />
           <TextBlock Name="Tags" Style="{StaticResource hint}" TextWrapping="Wrap" />
           <Button Name="Action" Margin="0,10,0,4" Foreground="{DynamicResource Ink0A2830}" FontWeight="Bold" Background="{DynamicResource Ink65DECB}" Content="下载到本机" />
           <UniformGrid Name="OnlineActions" Columns="2">
@@ -340,6 +344,11 @@
         </StackPanel>
         <TextBlock Name="Page" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" />
       </DockPanel>
+      <Grid DockPanel.Dock="Top" Margin="5,1,6,4">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="155"/></Grid.ColumnDefinitions>
+        <Button Name="TargetDisplay" Content="选择目标屏幕" Margin="0,0,8,0" Padding="5,4"/>
+        <ComboBox Grid.Column="1" Name="ResourceFilter" />
+      </Grid>
       <DockPanel DockPanel.Dock="Top" Margin="5,1,6,8">
         <ComboBox DockPanel.Dock="Right" Name="FitFilter" Width="155" ToolTip="适合我的屏幕包括完美适配、推荐和动态适配。联网时自动跨页补齐 30 张。" />
         <Button Name="PauseScan" DockPanel.Dock="Right" Visibility="Collapsed" Padding="8,4" Content="暂停" Margin="2,0,8,3" />

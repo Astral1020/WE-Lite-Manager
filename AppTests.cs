@@ -11,6 +11,12 @@ public partial class App
 {
     void CheckFit()
     {
+        if (Get<ComboBox>("ResourceFilter").SelectedItem.ToString() != Caption("不限资源", "All resources") ||
+            Get<ComboBox>("VideoFilter").SelectedItem.ToString() != Caption("不限视频参数", "Any video settings"))
+            throw new Exception("Filter language");
+        VideoInfo.Check();
+        CheckDisplayPreview();
+        ResourceFilter.Check();
         CheckFolders();
         CheckUpdateResults();
         CheckManifests();

@@ -349,6 +349,13 @@ public static class LocalStore
                 {
                     long bytes = Size(new DirectoryInfo(dir));
                     var w = Workshop.Local(dir);
+                    w.Video = VideoInfo.Read(w);
+                    if (w.Video != null)
+                    {
+                        var size = w.Video.Width + "×" + w.Video.Height;
+                        w.Tags = new[] { "video", size }.Concat(w.Tags.Skip(1)).Distinct().ToArray();
+                        w.SizeSource = Strings.T("视频轨道");
+                    }
                     string use;
                     used.TryGetValue(dir, out use);
                     w.Local = new LocalEntry

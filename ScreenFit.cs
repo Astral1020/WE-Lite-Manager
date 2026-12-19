@@ -59,6 +59,11 @@ public sealed class DisplaySize
     {
         var handle = new WindowInteropHelper(window).Handle;
         var screen = handle == IntPtr.Zero ? System.Windows.Forms.Screen.PrimaryScreen : System.Windows.Forms.Screen.FromHandle(handle);
+        return ReadMonitor(screen);
+    }
+
+    public static DisplaySize ReadMonitor(System.Windows.Forms.Screen screen)
+    {
         var mode = new Mode
         {
             Size = 220
@@ -79,7 +84,7 @@ public sealed class ScreenFit
     {
         var f = new ScreenFit();
         var tags = w.Tags ?? new string[0];
-        f.Dynamic = tags.Any(t => String.Equals(t, "Dynamic resolution", StringComparison.OrdinalIgnoreCase));
+        f.Dynamic = w.Video == null && tags.Any(t => String.Equals(t, "Dynamic resolution", StringComparison.OrdinalIgnoreCase));
         if (f.Dynamic)
         {
             f.Label = Strings.T("动态适配");

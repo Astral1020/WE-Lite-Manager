@@ -1,5 +1,17 @@
 # 版本记录 · Changelog
 
+## [v0.6.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.6.0) · 2026-12-19
+
+- 「选择目标屏幕」支持跟随窗口、选择已连接的显示器和自定义分辨率。选择保存在 display-target.txt，只影响筛选和预览。目标断开时暂时跟随窗口，Windows 重新编号后可能需要重选。
+- 「裁切预览」估算居中铺满时保留的画面。缩略图比例不符时改用示意图，动态分辨率或尺寸未知时不推算裁切。
+- 资源筛选支持轻量（非视频且不超过 50 MB）、100 MB 上限、排除视频及最高 1080p 视频。工坊自动跨页补齐。文件大小不能预测实际功耗。
+- 在本机管理中可按平均帧率、估算总码率或 H.264 编码筛选视频。只读解析 MP4、M4V 和 MOV 的首个视频轨。无法识别的参数无法匹配对应限制，清除限制后可正常浏览。
+
+- Choose a display to follow the window, target a connected monitor or enter custom dimensions. The setting in display-target.txt affects filtering and previews only. A disconnected target falls back to the window. Reselect if Windows renumbers monitors.
+- Crop preview estimates centered fill. A diagram replaces mismatched thumbnails. Dynamic and unknown dimensions do not get a crop estimate.
+- Filter by light items (non-video up to 50 MB), size up to 100 MB, non-video or video up to 1080p. Results fill across Workshop pages. File size alone cannot predict power usage.
+- Filter local videos by average FPS, estimated overall bitrate or H.264. The app reads the first video track of MP4, M4V and MOV files. Unknown values do not match the corresponding limit. Clear the filter to see all items.
+
 ## [v0.5.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v0.5.0) · 2026-12-19
 
 - 在「本地收藏」新建、重命名或删除收藏夹。选中工坊或已导入作品后，点「管理收藏夹」可同时加入多个分组。删除分组会保留收藏和文件。分组保存在本机的 favorite-folders.json。

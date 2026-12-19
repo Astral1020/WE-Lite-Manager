@@ -11,6 +11,12 @@ internal static class Strings
 
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>
     {
+        { "选择目标屏幕", "Choose display" },
+        { "视频轨道", "Video track" },
+        { "视频参数", "Video properties" },
+        { "裁切预览", "Crop preview" },
+        { "不限视频参数;视频 ≤ 30 fps;视频 ≤ 10 Mbps;H.264 视频", "Any video settings;Video ≤ 30 fps;Video ≤ 10 Mbps;H.264 video" },
+        { "不限资源;轻量 ≤ 50 MB;大小 ≤ 100 MB;排除视频;视频 ≤ 1080p", "All resources;Light ≤ 50 MB;Size ≤ 100 MB;Exclude video;Video ≤ 1080p" },
         { "管理收藏夹", "Manage folders" },
         { "检查壁纸更新", "Check for updates" },
         { "下载队列", "Downloads" },

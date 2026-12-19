@@ -13,7 +13,10 @@ sealed class WorkshopPages
     readonly Func<int, string> url;
     Func<Wall, bool> fits;
     public int Scanned { get; private set; }
-    public bool End { get; private set; }
+    readonly string kind;
+    bool exhausted;
+    public bool Conflict { get; private set; }
+    public bool End { get { return exhausted || Conflict; } }
 
     public int Count
     {
@@ -39,15 +42,18 @@ sealed class WorkshopPages
         }
     }
 
-    public WorkshopPages(Func<int, string> address, Func<Wall, bool> filter)
+    public WorkshopPages(Func<int, string> address, Func<Wall, bool> filter, string kind = "")
     {
+        this.kind = kind;
         url = address;
         allowed = filter;
     }
 
-    public void Refit(DisplaySize screen, string choice)
+    public void Refit(DisplaySize screen, string choice, int resource = 0)
     {
-        fits = w => ScreenFit.Rate(w, screen).Accept(choice);
+        Conflict = (kind == "Video" && (resource == 1 || resource == 3)) ||
+                   (resource == 4 && (kind == "Scene" || kind == "Web" || choice == "4K 及以上" || choice == "2K 及以上"));
+        fits = w => !Conflict && ResourceFilter.Matches(w, resource) && ScreenFit.Rate(w, screen).Accept(choice);
         matches.Clear();
         matches.AddRange(pool.Where(fits));
     }
@@ -64,7 +70,7 @@ sealed class WorkshopPages
         }
 
         Scanned++;
-        End = Scanned >= total;
+        exhausted = Scanned >= total;
     }
 
     public bool NeedsMore(int page)

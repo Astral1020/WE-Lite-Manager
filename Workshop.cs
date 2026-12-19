@@ -14,6 +14,7 @@ public class Wall
 {
     [ScriptIgnore]
     public LocalEntry Local { get; set; }
+    internal VideoInfo Video;
     public string SizeSource { get; set; }
     public string Id { get; set; }
     public string Title { get; set; }
@@ -82,7 +83,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.5");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/0.6");
         return client;
     }
 
