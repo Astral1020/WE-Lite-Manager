@@ -1,6 +1,14 @@
 # WE Lite Manager
 
+简体中文 · [English](README.en.md) · [下载 Windows x64 版](https://github.com/Astral1020/WE-Lite-Manager/releases/latest)
+
 Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意工坊作品，通过 SteamCMD 单独下载，并管理本机壁纸和缓存。
+
+## 快速开始
+
+1. 在 [Releases](https://github.com/Astral1020/WE-Lite-Manager/releases/latest) 的 Assets 下选择文件名以 `-win-x64.zip` 结尾的压缩包，完整解压到较短的路径。运行环境为 Windows x64 和 .NET Framework 4.8。
+2. 打开 `bin\WE-Lite.exe` 即可浏览。应用界面为简体中文。使用「WE 设置」检查或选择已安装的 Wallpaper Engine 目录。
+3. 如需下载壁纸，将 [Valve 官方 SteamCMD](https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip) 解压到与 `bin` 同级的 `SteamCMD` 文件夹，确认路径为 `SteamCMD\steamcmd.exe`。发布包不含 Wallpaper Engine 和 SteamCMD。
 
 ## 使用
 
