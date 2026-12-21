@@ -69,7 +69,7 @@ internal static class StorageFiles
             }
     }
 
-    static string Signature(string path, string copy = null)
+    internal static string Signature(string path, string copy = null)
     {
         LocalStore.CheckPath(path);
         var manifest = String.Join("\n", Tree(new DirectoryInfo(path), "", copy));

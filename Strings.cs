@@ -12,6 +12,11 @@ internal static class Strings
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>
     {
         { "搜索或粘贴 ID  ·  Ctrl+F", "Search or paste ID  ·  Ctrl+F" },
+        { "扫描此壁纸", "Scan wallpaper" },
+        { "安全中心", "Security" },
+        { "批量扫描", "Batch scan" },
+        { "类型风险", "Type risk" },
+        { "全部风险等级;仅低风险;隐藏高风险", "All risk levels;Low risk only;Hide high risk" },
         { "存储管理", "Storage" },
         { "备份并更新", "Update" },
         { "回滚", "Roll back" },

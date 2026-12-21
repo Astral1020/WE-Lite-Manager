@@ -111,6 +111,7 @@ public partial class App
         if (first || offline != Workshop.Offline || english != Strings.English || root != Workshop.Root || proxy != Text("Proxy"))
             await Load(1);
         else BeginWarm();
+        if (route == "security") OpenSecurity();
         if (route == "diagnostics") OpenDiagnostics();
         if (route == "data") OpenDataTools();
         if (route == "cache") await Center(true);
@@ -233,6 +234,7 @@ public partial class App
         {
             var tools = Section(body, Caption("本机数据", "Local data"));
             var actions = Buttons(tools);
+            ToolButton(actions, Strings.T("安全中心"), () => { navigate("security"); dialog.Close(); });
             ToolButton(actions, Caption("数据与备份", "Data & backups"), () => { navigate("data"); dialog.Close(); });
             ToolButton(actions, Caption("诊断报告", "Diagnostics"), () => { navigate("diagnostics"); dialog.Close(); });
             foreach (var key in new[] { "cache", "lists" })

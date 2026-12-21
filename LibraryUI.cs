@@ -242,7 +242,10 @@ public partial class App
                     try
                     {
                         if (import)
-                            imported = LocalStore.RecoverCache(item);
+                        {
+                            imported = WallpaperScanner.BeforeImport(item.Local.Dir) + " · " + LocalStore.RecoverCache(item);
+                            ImportScanHistory(item.Local.Dir, item.Id);
+                        }
                         else if (purge)
                             LocalStore.Purge(item);
                         else

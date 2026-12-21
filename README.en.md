@@ -12,7 +12,17 @@ Choose **English** in the bottom-right language menu. The Chinese UI labels are 
 
 [Illustrated guide](docs/en/guide.md) · [Watch demo](docs/en/demo.gif) · [Data and release review](docs/review.md) · [Troubleshooting](TROUBLESHOOTING.md)
 
-![WE Lite Manager · 1.0](docs/en/main.png)
+![WE Lite Manager · 1.1](docs/en/main.png)
+
+## v1.1.0 · Wallpaper safety
+
+Type estimates are low for video, moderate for scenes, high for web and unknown for missing metadata. Applications remain unsupported. Workshop tags can be inaccurate. A rating is independent of scan results.
+
+- Choose **Low risk only** or **Hide high risk** in Workshop. **Settings → Security** can block web downloads and imports. With this option on, Steam receives the item ID for a type check. Unverified downloads stop. The local project type is checked again before import.
+- **Compatible** (default) asks per item only if antivirus cannot start. The default answer is No. **Strict** requires a successful scan. **File checks only** requires confirmation and disables automatic antivirus for future imports.
+- Auto tries an active ESET command-line scanner or Microsoft Defender. Windows Security registration alone does not imply scanner support. For other products, select a trusted EXE for this session. Use a separate `{folder}` argument. The program must wait for completion and return 0 only when clean. See the [ESET](https://help.eset.com/ees/11/en-US/advanced_cmd.html) and [Microsoft](https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus) references.
+- Downloads, updates, cache imports, archive restores and rollbacks check for prohibited extensions, links and changes in file contents during inspection. Once started, a timeout, interruption or nonzero exit code blocks the import. Files may remain in cache. Real-time protection may act independently.
+- Rescan from Details or use **Library → Batch scan** for selected or all items. Manual scans always require antivirus. The latest 500 records are local and can be cleared. Results cannot cover later changes or remote content loaded by a web wallpaper. Only apply trusted items.
 
 ## v1.0.0
 

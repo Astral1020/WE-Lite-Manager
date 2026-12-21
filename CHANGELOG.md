@@ -1,5 +1,15 @@
 # 版本记录 · Changelog
 
+## [v1.1.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v1.1.0) · 2026-12-21
+
+- 壁纸卡片和详情新增类型风险提示，工坊支持风险筛选和禁止网页下载。应用网页壁纸前再次确认。
+- 安全中心提供兼容、严格和仅文件检查模式。默认兼容模式仅在杀毒扫描无法启动时允许逐张确认跳过。已启动的扫描超时、中断或返回非零会阻止导入。所有模式保留禁止文件和链接检查。
+- 支持 Microsoft Defender、已启用且通过签名验证的 ESET 命令行工具和本次运行手选的可信扫描程序。新增本机批量扫描和最近 500 条本地记录。类型评级与扫描不能保证安全，网页后续加载的内容不在扫描范围内。
+
+- Type risk badges, Workshop risk filters, optional web download blocking and a confirmation before applying web wallpapers.
+- Security Center offers Compatible, Strict and File checks only. Compatible asks before skipping an unavailable scanner for one item. Timeouts, interruptions and nonzero scan results block import. Prohibited file and link checks stay on in every mode.
+- Microsoft Defender, active ESET installations with a verified CLI, and trusted session-only custom scanners. Batch scans and up to 500 local records. Ratings and scans cannot guarantee safety or cover future remote content.
+
 ## [v1.0.0](https://github.com/Astral1020/WE-Lite-Manager/releases/tag/v1.0.0) · 2026-12-19
 
 - 窄窗口自动换行，调整了卡片滑块、空列表提示和键盘导航。支持 Ctrl+F、Ctrl+1/2/3、方向键、Enter 和 Ctrl+滚轮。

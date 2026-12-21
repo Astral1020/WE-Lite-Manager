@@ -179,7 +179,11 @@ public partial class App
             if (choices.SelectedIndex < 0) return;
             string id = ids[choices.SelectedIndex];
             if (Confirm(dialog, verb + " " + id + "?"))
-                await StorageView(dialog, body, foot, () => StorageFiles.Copy(parent, id, restore));
+                await StorageView(dialog, body, foot, () => {
+                    if (restore) WallpaperScanner.BeforeImport(Path.Combine(StorageFiles.Archive(parent), id));
+                    StorageFiles.Copy(parent, id, restore);
+                    if (restore) ImportScanHistory(Path.Combine(StorageFiles.Archive(parent), id), id);
+                });
         }, ids.Length > 0);
     }
 }

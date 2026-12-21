@@ -68,6 +68,7 @@ public partial class App
         {
             case Stage.Preparing: return Caption("检查磁盘与文件", "Checking space and files");
             case Stage.Steam: return Caption("SteamCMD 运行中", "SteamCMD running");
+            case Stage.Scanning: return Caption("正在扫描", "Scanning");
             case Stage.Importing: return Caption("正在核验并导入", "Verifying and importing");
             case Stage.Failed: return Caption("失败", "Failed");
             case Stage.Skipped: return Caption("已跳过", "Skipped");

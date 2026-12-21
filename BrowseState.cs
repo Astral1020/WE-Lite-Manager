@@ -14,7 +14,7 @@ public partial class App
         public string Name, Mode, Query, Exclude, Limit;
         public int[] Choices;
         public bool[] Flags;
-        public int Page;
+        public int Page, RiskFilter;
         public double Offset;
     }
 
@@ -66,7 +66,7 @@ public partial class App
         string query = Text("Query");
         if (query.Length > 250 || query.Contains("://") || query.Contains("\\") || Workshop.Valid(query)) query = "";
         return new BrowseFilter {
-            Name = name, Mode = mode, Query = query, Limit = Text("Limit"),
+            RiskFilter = Index("RiskFilter"), Name = name, Mode = mode, Query = query, Limit = Text("Limit"),
             Exclude = Text("Exclude").Substring(0, Math.Min(Text("Exclude").Length, 2000)),
             Choices = browseChoices.Select(Index).ToArray(), Flags = browseFlags.Select(On).ToArray(),
             Page = name == null ? page : 1,
@@ -77,7 +77,7 @@ public partial class App
     bool Usable(BrowseFilter view)
     {
         return view != null && (view.Mode == "Online" || view.Mode == "Offline" || view.Mode == "Saved") &&
-            view.Page > 0 && view.Page <= 100000 && view.Offset >= 0 && view.Offset < 100000 &&
+            view.RiskFilter >= 0 && view.RiskFilter <= 2 && view.Page > 0 && view.Page <= 100000 && view.Offset >= 0 && view.Offset < 100000 &&
             view.Query != null && view.Query.Length <= 250 && view.Limit != null && view.Exclude != null &&
             view.Choices != null && view.Choices.Length == browseChoices.Length &&
             view.Flags != null && view.Flags.Length == browseFlags.Length &&
@@ -90,6 +90,7 @@ public partial class App
         suppressFit = settingView = true;
         try
         {
+            Get<ComboBox>("RiskFilter").SelectedIndex = view.RiskFilter;
             for (int i = 0; i < browseChoices.Length; ++i)
                 Get<ComboBox>(browseChoices[i]).SelectedIndex = view.Choices[i];
             for (int i = 0; i < browseFlags.Length; ++i)
@@ -110,7 +111,7 @@ public partial class App
             await Load(1);
             return;
         }
-        bool filtered = last.Page > 1 || last.Query.Length > 0 || last.Limit.Length > 0 || last.Exclude.Length > 0 ||
+        bool filtered = last.RiskFilter != 0 || last.Page > 1 || last.Query.Length > 0 || last.Limit.Length > 0 || last.Exclude.Length > 0 ||
             last.Flags.Any(x => x) || last.Choices.Take(7).Any(x => x != 0) ||
             browse.Items.Count + browse.Authors.Count + browse.Words.Count > 0;
         if (mode == "Online" && !Workshop.Offline && !last.Flags[4] && filtered &&

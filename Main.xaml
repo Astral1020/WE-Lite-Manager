@@ -287,6 +287,8 @@
             <ComboBox Name="VideoFilter" />
             <TextBlock Style="{StaticResource hint}" Text="排序" />
             <ComboBox Name="LocalSort" />
+            <Button Name="ScanBatch" Content="批量扫描" />
+            <Button Name="Security" Content="安全中心" />
             <Button Name="StorageTools" Content="存储管理" />
             <Button Name="CheckUpdates" Content="检查壁纸更新" />
             <Button Name="RefreshLocal" Content="重新扫描" Margin="0,10,0,8" />
@@ -311,6 +313,8 @@
             <ComboBox Name="Sort" />
             <TextBlock Style="{StaticResource hint}" Text="壁纸类型" />
             <ComboBox Name="Kind" />
+            <TextBlock Style="{StaticResource hint}" Text="类型风险" />
+            <ComboBox Name="RiskFilter" />
             <TextBlock Style="{StaticResource hint}" Text="年龄分级" />
             <ComboBox Name="Age" ToolTip="按作品的分级标签筛选，仅包含 Steam 公开可见的作品" />
             <TextBlock Style="{StaticResource hint}" Text="分辨率" />
@@ -350,6 +354,9 @@
           <Button Name="CropPreview" Content="裁切预览" />
           <TextBlock Name="VideoDetails" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource InkC0CEE0}" Margin="0,6,0,0" />
           <TextBlock Name="Tags" Style="{StaticResource hint}" TextWrapping="Wrap" />
+          <TextBlock Name="RiskNote" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,2" />
+          <TextBlock Name="ScanHistoryNote" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,5" Foreground="{DynamicResource Ink9CAFC7}" />
+          <Button Name="ScanItem" Content="扫描此壁纸" Visibility="Collapsed" />
           <Button Name="Action" Margin="0,10,0,4" Foreground="{DynamicResource Ink0A2830}" FontWeight="Bold" Background="{DynamicResource Ink65DECB}" Content="下载到本机" />
           <UniformGrid Name="OnlineActions" Columns="2">
             <Button Name="Fav" Content="收藏" />

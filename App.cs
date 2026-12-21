@@ -182,6 +182,9 @@ public partial class App
         InitPortable(test);
         InitDiagnostics(test);
         InitDownloads();
+        InitSecurity(test);
+        InitScanHistory(test);
+        B("ScanItem").Click += delegate { ScanSelected(); };
         InitStorage(test);
         InitVersions();
         InitGallery(test);
@@ -258,6 +261,7 @@ public partial class App
             FitCards();
         };
         Choices("Sort", "本周热门;最新发布;最近更新;订阅最多;评分最高");
+        Choices("RiskFilter", "全部风险等级;仅低风险;隐藏高风险");
         Choices("Kind", "全部类型;场景 | Scene;视频 | Video;网页 | Web");
         Choices("Age", "全部公开分级;所有人 | Everyone;有争议 | Questionable;成人 | Mature");
         B("Retry").Click += async delegate
@@ -640,7 +644,16 @@ public partial class App
                 int.TryParse(Text("Limit"), out max);
                 bool hide = On("Hide");
                 var excluded = Text("Exclude").Split(',', '，').Select(x => x.Trim()).Where(x => x != "").ToArray();
-                Func<Wall, bool> allowed = x => !Blocked(x) && (age == "" || x.Tags.Contains(age, StringComparer.OrdinalIgnoreCase)) && (max <= 0 || x.Bytes <= max * 1048576L) && (!hide || !Workshop.Has(x.Id)) && !excluded.Any(t => (x.Title + " " + String.Join(" ", x.Tags)).IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
+                int riskSelection = Index("RiskFilter");
+                if ((riskSelection == 1 && tags[0] != "" && tags[0] != "Video") || (riskSelection == 2 && tags[0] == "Web"))
+                {
+                    candidates = new List<Wall>();
+                    ShowResults(1);
+                    Status(Caption("类型和风险筛选冲突。", "Type and risk filters conflict."));
+                    return;
+                }
+                if (riskSelection == 1) tags[0] = "Video";
+                Func<Wall, bool> allowed = x => MatchesRisk(x, riskSelection) && !Blocked(x) && (age == "" || x.Tags.Contains(age, StringComparer.OrdinalIgnoreCase)) && (max <= 0 || x.Bytes <= max * 1048576L) && (!hide || !Workshop.Has(x.Id)) && !excluded.Any(t => (x.Title + " " + String.Join(" ", x.Tags)).IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
                 offlineFallback = () => Workshop.Cached().Where(w => Workshop.Matches(w, q, tags) && allowed(w)).ToList();
                 if (!Workshop.Offline && !On("OnlyCache"))
                 {
@@ -789,6 +802,7 @@ public partial class App
             ToolTip = explanation, Child = new TextBlock { Text = score, Foreground = ColorOf("#FFD08A"), FontSize = 11, FontWeight = FontWeights.Bold } });
         if (mode == "Offline") MakeMark(cover, w);
         else MakeDownloadPick(cover, w);
+        AddRisk(cover, w);
         content.Children.Add(cover);
         content.Children.Add(new TextBlock { Text = w.Title, Margin = new Thickness(9, 8, 9, 4), TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold });
         string info = Regex.Replace(w.Info.Replace(" x ", "×").Replace("Scene", Strings.T("场景")).Replace("Video", Strings.T("视频")), @"\s+", " ");
@@ -892,6 +906,7 @@ public partial class App
         B("Action").IsEnabled = w != null && !queued && !editing;
         B("Action").Content = queued ? Caption("已在下载队列", "Queued") : w != null && (w.Project != null || Workshop.Has(w.Id)) ? Strings.T("应用到桌面") : Strings.T("下载到本机");
         LocalDetails(w);
+        SecurityDetails(w);
     }
 
     void Apply(Wall item)
@@ -904,6 +919,9 @@ public partial class App
             string path = item.Project ?? Path.Combine(Workshop.Backup, item.Id, "project.json");
             if (!File.Exists(path))
                 throw new Exception(Strings.T("未找到壁纸文件。"));
+            var local = Workshop.Local(Path.GetDirectoryName(path));
+            if (Risk(local) == Exposure.Web && !Confirm(win, RiskReason(Exposure.Web) +
+                Caption(" 即使杀毒扫描通过也无法保证安全。确定信任并应用？", " A scan cannot guarantee safety. Trust and apply?"))) return;
             Process.Start(new ProcessStartInfo(Path.Combine(Workshop.Root, name + ".exe"), "-control openWallpaper -file \"" + path + "\"") { WorkingDirectory = Workshop.Root });
             Status(Strings.T("已发送切换请求，请查看桌面。"));
         }

@@ -19,12 +19,37 @@ public partial class App
         public UpdateDetail[] publishedfiledetails { get; set; }
     }
 
+    class WorkshopTag { public string tag { get; set; } }
+
     class UpdateDetail
     {
         public string publishedfileid { get; set; }
         public int result { get; set; }
         public int consumer_app_id { get; set; }
+        public WorkshopTag[] tags { get; set; }
         public long time_updated { get; set; }
+    }
+
+    static bool AllowedDownload(string json, string id)
+    {
+        var data = new JavaScriptSerializer { MaxJsonLength = 12000000 }.Deserialize<UpdateEnvelope>(json);
+        var item = data.response.publishedfiledetails.SingleOrDefault();
+        if (item == null || item.result != 1 || item.consumer_app_id != 431960 ||
+            item.publishedfileid != id || item.tags == null) return false;
+        var risk = Risk(new Wall { Tags = item.tags.Select(t => t.tag).ToArray() });
+        return risk == Exposure.Video || risk == Exposure.Scene;
+    }
+
+    static async System.Threading.Tasks.Task CheckDownloadType(string id)
+    {
+        var form = new Dictionary<string, string> { { "itemcount", "1" }, { "publishedfileids[0]", id } };
+        using (var content = new FormUrlEncodedContent(form))
+        using (var response = await Workshop.Net.PostAsync("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/", content))
+        {
+            response.EnsureSuccessStatusCode();
+            if (!AllowedDownload(await response.Content.ReadAsStringAsync(), id))
+                throw new InvalidOperationException(Caption("已禁止网页或类型不明的下载。", "Web and unverified downloads are blocked."));
+        }
     }
 
     static void ReadUpdates(string json, Dictionary<string, DateTime> times, string[] ids)

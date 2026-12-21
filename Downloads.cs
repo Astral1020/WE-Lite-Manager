@@ -9,7 +9,7 @@ using System.Windows;
 
 public partial class App
 {
-    enum Stage { Waiting, Preparing, Steam, Importing, Done, Failed, Canceled, Skipped }
+    enum Stage { Waiting, Preparing, Steam, Scanning, Importing, Done, Failed, Canceled, Skipped }
 
     sealed class Job
     {
@@ -19,9 +19,9 @@ public partial class App
         internal double? Percent;
         internal bool CancelRequested, Update;
         internal Process Child;
-        internal bool Active { get { return State == Stage.Waiting || State == Stage.Preparing || State == Stage.Steam || State == Stage.Importing; } }
+        internal bool Active { get { return State == Stage.Waiting || State == Stage.Preparing || State == Stage.Steam || State == Stage.Scanning || State == Stage.Importing; } }
         internal bool Retryable { get { return State == Stage.Failed || State == Stage.Canceled; } }
-        internal bool CanCancel { get { return Active && !CancelRequested && State != Stage.Importing; } }
+        internal bool CanCancel { get { return Active && !CancelRequested && State != Stage.Importing && State != Stage.Scanning; } }
     }
 
     readonly List<Job> jobs = new List<Job>();
@@ -70,8 +70,8 @@ public partial class App
                 LocalStore.Format(batch.Sum(w => Math.Max(0L, w.Bytes))) +
                 (unknown == 0 ? "" : Caption("，大小未知 ", ", unknown sizes: ") + unknown) +
                 "\n\n" + String.Join("\n", names) + (batch.Count > 5 ? "\n…" : "") +
-                Caption("\n\n只在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。导入成功后清理本次缓存，不更改订阅。",
-                    "\n\nSign in only in the SteamCMD window. You may need to sign back into Steam. Imported downloads are cleared from the cache. Subscriptions stay unchanged.");
+                Caption("\n\n导入前执行安全中心所选策略。只在 SteamCMD 窗口登录，可能需要重新登录桌面 Steam。导入成功后清理本次缓存，不更改订阅。",
+                    "\n\nThe selected security policy applies before import. Sign in only in the SteamCMD window. You may need to sign back into Steam. Imported downloads are cleared from the cache. Subscriptions stay unchanged.");
             if (MessageBox.Show(prompt, Strings.T("确认下载"), MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
             Enqueue(MissingJobs(batch));
             if (!busy && !paused && jobs.Any(j => j.Active)) StartQueue();
@@ -193,6 +193,8 @@ public partial class App
         var dir = Path.GetDirectoryName(Workshop.Cmd);
         if (Workshop.Offline || !ValidName(loginName) || !Workshop.Valid(id))
             throw new InvalidOperationException(Caption("请检查网络模式、账号与作品 ID。", "Check network mode, login and item ID."));
+        if (WallpaperScanner.BlockWeb) await CheckDownloadType(id);
+        CheckCanceled(job);
         LocalStore.CheckPath(dir);
         using (var claim = new FileStream(Path.Combine(dir, "we-lite.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
         {
@@ -239,8 +241,12 @@ public partial class App
                 }
                 finally { job.Child = null; }
             }
+            SetStage(job, Stage.Scanning, Caption("正在按安全策略检查文件…", "Checking files under the selected policy…"));
+            string verdict = await Task.Run(() => WallpaperScanner.BeforeImport(source));
             SetStage(job, Stage.Importing);
-            return await Task.Run(() => job.Update ? VersionStore.Replace(id) : LocalStore.ImportDownload(id));
+            string message = await Task.Run(() => job.Update ? VersionStore.Replace(id) : LocalStore.ImportDownload(id));
+            ImportScanHistory(source, id);
+            return verdict + " · " + message;
         }
     }
 }

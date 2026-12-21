@@ -19,6 +19,9 @@ public partial class App
             !Workshop.PreviewHost("https://images.steamusercontent.com/ugc/demo")) throw new Exception("Preview source");
         remote.Project = "project.json";
         if (Workshop.ValidRemote(remote)) throw new Exception("Remote project");
+        CheckSecurity();
+        CheckScanHistory();
+        CheckPolicy();
         CheckRecovery();
         CheckDiagnostics();
         CheckPortable();

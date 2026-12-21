@@ -91,6 +91,20 @@ internal static partial class VersionStore
         lock (gate) return SwitchVersion(id, false, false);
     }
 
+    internal static string ScanAndRollback(string id)
+    {
+        lock (gate)
+        {
+            string folder = Folder(id);
+            long last = LastVersion(folder);
+            string verdict = WallpaperScanner.BeforeImport(VersionPath(folder, last));
+            if (last != LastVersion(folder)) throw new IOException("Backup changed");
+            string result = Rollback(id);
+            App.ImportScanHistory(VersionPath(folder, last), id);
+            return verdict + " · " + result;
+        }
+    }
+
     internal static string Rollback(string id)
     {
         lock (gate) return SwitchVersion(id, true, false);

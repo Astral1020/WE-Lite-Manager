@@ -10,7 +10,17 @@ Windows 上的 Wallpaper Engine 壁纸管理器。可按屏幕比例筛选创意
 
 [图解入门](docs/zh/guide.md) · [操作演示](docs/zh/demo.gif) · [数据与发布检查](docs/review.md) · [排障指南](TROUBLESHOOTING.md)
 
-![WE Lite Manager · 1.0](docs/zh/main.png)
+![WE Lite Manager · 1.1](docs/zh/main.png)
+
+## v1.1.0 · 壁纸安全
+
+卡片和详情按类型估算风险。视频低、场景中、网页高，类型缺失时标为未知。应用类仍不支持。工坊标签可能不准确，评级与实际扫描结果相互独立。
+
+- 工坊可选「仅低风险」或「隐藏高风险」。在「设置 → 安全中心」可禁止网页下载和导入。启用后，下载前向 Steam 核实作品 ID，无法确认类型时停止下载。导入时再检查本机项目类型。
+- 默认**兼容模式**仅在杀毒扫描无法启动时允许逐张确认跳过，默认选否。**严格模式**要求扫描通过。**仅文件检查**需明确确认，会持续关闭导入时的自动杀毒扫描。
+- 自动尝试已启用的 ESET 命令行扫描器或 Microsoft Defender。Windows 安全中心的注册状态仅供参考。其他产品可在本次运行中手选可信 EXE，参数中单独写 `{folder}`，程序必须等待扫描完成且仅在未发现威胁时返回 0。详见 [ESET](https://help.eset.com/ees/11/en-US/advanced_cmd.html) 和 [Microsoft](https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus) 文档。
+- 下载、更新、缓存导入、归档恢复和版本回退都会检查禁止的扩展名、链接和检查前后的文件内容。扫描启动后超时、中断或返回非零均会阻止本次导入。失败的文件可能仍在缓存，实时防护也可能独立处置。
+- 在详情复扫单张或在「本机壁纸 → 批量扫描」检查勾选项或全部，手动扫描始终要求杀毒引擎。最近 500 条记录仅存本机，可清空。历史结果不覆盖后续文件变化或网页加载的远端内容。请仅应用可信作品。
 
 ## v1.0.0
 

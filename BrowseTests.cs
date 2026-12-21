@@ -29,13 +29,14 @@ public partial class App
             browse.Items.Add("101");
             if (!Blocked(sample) || Blocked(new Wall { Id = "200" })) throw new Exception("Item block");
             var preset = Snapshot("Test");
+            preset.RiskFilter = 2;
             preset.Query = "ocean";
             preset.Choices[1] = 1;
             browse.Presets.Add(preset);
             SaveFolderJson(path, browse);
             browse = ReadBrowse(path);
             ApplyBrowse(browse.Presets.Single());
-            if (browse.Record || !Blocked(sample) || Text("Query") != "ocean" || Index("Kind") != 1)
+            if (browse.Record || !Blocked(sample) || Text("Query") != "ocean" || Index("Kind") != 1 || Index("RiskFilter") != 2)
                 throw new Exception("Filter preset");
             Get<TextBox>("Query").Text = sample.Link;
             if (Snapshot(null).Query != "") throw new Exception("Link retention");

@@ -18,7 +18,7 @@ public partial class App
             UpdateMarks();
             try
             {
-                string status = await Task.Run(() => VersionStore.Rollback(item.Id));
+                string status = await Task.Run(() => VersionStore.ScanAndRollback(item.Id));
                 editing = false;
                 await Load(page);
                 Status(status);

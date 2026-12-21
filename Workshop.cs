@@ -87,7 +87,7 @@ public static class Workshop
             Timeout = TimeSpan.FromSeconds(12),
             MaxResponseContentBufferSize = 12000000
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/1.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 WE-Lite/1.1");
         return client;
     }
 
@@ -446,8 +446,8 @@ public static class Workshop
             Directory.CreateDirectory(dest);
         foreach (var f in d.GetFiles())
         {
-            if ((f.Attributes & FileAttributes.ReparsePoint) != 0 || Regex.IsMatch(f.Extension, @"^\.(exe|scr|bat|cmd|ps1|lnk|msi|com|vbs|dll|hta)$", RegexOptions.IgnoreCase))
-                throw new Exception(Strings.T("发现可执行文件或链接，导入已停止。"));
+            if ((f.Attributes & FileAttributes.ReparsePoint) != 0 || Regex.IsMatch(f.Extension, @"^\.(exe|scr|bat|cmd|ps1|lnk|msi|com|vbs|dll|hta|pif|cpl|msp|msix|vbe|wsf|wsh|jse|reg|url|scf|sys|jar)$", RegexOptions.IgnoreCase))
+                throw new IOException(Strings.T("发现可执行文件或链接，导入已停止。"));
             if (dest != null)
                 f.CopyTo(Path.Combine(dest, f.Name));
         }
